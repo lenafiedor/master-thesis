@@ -554,7 +554,7 @@ It does not improve on the best fixed-horizon model on any system or timestep, a
 \subsection{Error-Truncated Horizon}
 \label{sec:results-et}
 
-ET truncates the rollout of each sample once the model's forecast error exceeds a tolerance $\theta$, which is set from the knee of the FSLE without any search (Section~\ref{sec:et}): the knee for Lorenz-96 and the fallback for Lorenz-63 and Rössler, which have no knee.
+Error truncation (ET) lets the model's own error decide how long each rollout is (Section~\ref{sec:et}). For each sample, the loss is summed only up to the first step at which the forecast error exceeds a tolerance $\theta$; later steps are dropped. The tolerance is not tuned. It is set to the knee of the FSLE, i.e., the error size at which errors stop growing exponentially. Only Lorenz-96 has such a knee, at $\theta = 0.88$. For Lorenz-63 and Rössler, which have none, we use the fallback value $\theta = 0.7$.
 
 \begin{figure}[htbp]
   \centering
