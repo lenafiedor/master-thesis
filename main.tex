@@ -444,11 +444,6 @@ The VPT of a single forecast is the number of rollout steps before its normalize
 
 The following subsections go through the methods in the order in which they were introduced.
 
-\input{tables/table_rossler}
-\input{tables/table_rossler_small}
-\input{tables/table_lorenz}
-\input{tables/table_lorenz96}
-
 \subsection{Fixed-Horizon Baseline}
 \label{sec:results-fixed}
 
@@ -475,7 +470,7 @@ With longer training, the optimal horizon moves to longer rollouts in almost eve
 The best horizon for one-step accuracy is consistently shorter than the best horizon for pooled error, so no single training horizon is optimal for both. The one-step optimum is also poorly determined: it varies widely between seeds and does not stabilize with longer training.
 
 \paragraph{Rössler.}
-For Rössler, the error keeps decreasing up to the longest tested horizon after 200 epochs ($T^*_{\mathrm{all}} = 10$ at every timestep), so the optimum lies at the boundary of the search range. Moreover, the cross-validation curves are almost flat for $T \in \{5, \dots, 10\}$ (Figure~\ref{fig:validation-curves}): the differences between these training horizons are smaller than the spread over seeds, so the location of the optimum carries little information. The low variation stems from the fact that the forecasting task is too easy in the case of the Rössler system. Its estimated MLE ($\hat\lambda_{\max} \approx 0.19$, Table~\ref{tab:horizons}) is almost five times smaller than that of Lorenz-63, so even the longest rollout of $\tau = 1.00$ covers only $0.2$ Lyapunov times, and an MLP with three hidden layers of 10 neurons has enough capacity to approximate the one-step map so accurately that the rollout error stays small at every training horizon. The horizon is then not a binding constraint, and the methods that only choose the horizon have no room to improve on the fixed-horizon baseline; error truncation, which changes the training objective itself, is the exception (Section~\ref{sec:results-et}).
+For Rössler, the error keeps decreasing up to the longest tested horizon after 200 epochs ($T^*_{\mathrm{all}} = 10$ at every timestep), so the optimum lies at the boundary of the search range. Moreover, the cross-validation curves are almost flat for $T \in \{5, \dots, 10\}$ (Figure~\ref{fig:validation-curves}): the differences between these training horizons are smaller than the spread over seeds, so the location of the optimum carries little information. At $\Delta t = 0.08$ and $0.1$, the best 20-epoch model even has a lower pooled error than the best 200-epoch model (by 8\% and 4\%, Figure~\ref{fig:fixed-horizon-curves}, Table~\ref{tab:results-rossler}), but these differences are smaller than the standard deviation over seeds, so longer training brings no measurable gain on this system. The low variation stems from the fact that the forecasting task is too easy in the case of the Rössler system. Its estimated MLE ($\hat\lambda_{\max} \approx 0.19$, Table~\ref{tab:horizons}) is almost five times smaller than that of Lorenz-63, so even the longest rollout of $\tau = 1.00$ covers only $0.2$ Lyapunov times, and an MLP with three hidden layers of 10 neurons has enough capacity to approximate the one-step map so accurately that the rollout error stays small at every training horizon. The horizon is then not a binding constraint, and the methods that only choose the horizon have no room to improve on the fixed-horizon baseline; error truncation, which changes the training objective itself, is the exception (Section~\ref{sec:results-et}).
 
 There are two ways to make the problem harder: extending the range of horizons or reducing the capacity of the model. For Rössler, the Lyapunov-based base horizon would lie between 23 and 47 steps (Table~\ref{tab:horizons}), so extending the range far enough would break the comparability of the validation horizons across systems and multiply the cost of the fixed-horizon grid search. Since we wanted to keep the set of training and validation horizons consistent across all systems, we decided instead to increase the task difficulty by using a simplified neural network architecture with two hidden layers of 5 neurons ($5 \times 5$) instead of three hidden layers of 10 neurons ($3 \times 10$) that we use in both Lorenz systems. Everything else (data, optimizer, epochs, seeds, rollout budget and Lyapunov fraction $\gamma$) is unchanged. With less capacity, the one-step map is approximated less accurately, model errors accumulate faster along the rollout, and the choice of the training horizon matters again. We report the $5 \times 5$ results as a supplementary experiment next to the original Rössler results (Table~\ref{tab:results-rossler_small}, Section~\ref{sec:results-rossler-small}); the other tables and figures refer to the $3 \times 10$ architecture.
 
@@ -503,6 +498,11 @@ All methods train on $T_{\max} = 10$ or very close to it, which coincides with t
 
 \subsection{Linear Horizon Scheduler}
 \label{sec:results-ls}
+
+\input{tables/table_rossler}
+\input{tables/table_rossler_small}
+\input{tables/table_lorenz}
+\input{tables/table_lorenz96}
 
 LS starts at $T = 1$ and increases the horizon by one every 20 epochs up to $T_{\max} = 10$ (Section~\ref{sec:ls}).
 
