@@ -517,12 +517,12 @@ LS fails because its schedule keeps increasing the horizon up to $T_{\max}$, eve
 
 On Lorenz-63, CV is clearly worse than the fixed-horizon optimum, especially at $T_{\mathrm{val}} = 1$. On Rössler at $\Delta t = 0.05$ and on Lorenz-96, it collapses in the same way as LS: the validation error never leaves its initial level during the curriculum, so every stage ends as early as allowed and the selected horizon carries no information. On Rössler at the larger timesteps, CV is close to the optimum and selects the same horizon as the grid search.
 
-Overall, the online selection of CV does not replace the grid search.
+Overall, the online horizon selection in CV does not replace the grid search.
 
 \subsection{Lyapunov-Mean Horizon}
 \label{sec:results-lm}
 
-LM assigns each training sample a horizon around a base horizon derived from the Lyapunov time, shorter for locally more chaotic states (Section~\ref{sec:lm}). Its base horizon is compared with the fixed-horizon optimum in Section~\ref{sec:results-horizons}.
+Lyapunov-mean method (LM) assigns each training sample a horizon around a base horizon derived from the Lyapunov time, shorter for locally more chaotic states and longer for more stable ones (Section~\ref{sec:lm}). Its base horizon is compared with the fixed-horizon optimum in Section~\ref{sec:results-horizons}.
 
 \begin{figure}[htbp]
   \centering
