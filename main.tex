@@ -547,7 +547,7 @@ Assigning horizons by the local FTLE helps only on Lorenz-63, where randomly per
 \subsection{FTLE-Weighted Loss}
 \label{sec:results-wl}
 
-WL trains at the fixed horizon $T_{\mathrm{base}}$ and down-weights the later rollout steps of locally unstable samples (Section~\ref{sec:wl}).
+Weighted loss (WL) trains at the fixed horizon $T_{\mathrm{base}}$ and down-weights the later rollout steps of locally unstable samples (Section~\ref{sec:wl}).
 
 It does not improve on the best fixed-horizon model on any system or timestep, and the difference is significant over the full validation window in every configuration. It is also worse than LM everywhere, although both train around the same base horizon. Down-weighting the late rollout steps of locally unstable samples removes part of the training signal that makes multi-step training useful, without a gain in short-term accuracy.
 
