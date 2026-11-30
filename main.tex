@@ -630,7 +630,7 @@ At 200 epochs, LM is again close to the best fixed-horizon model, and none of th
 LMR is as good as or better than LM, so the FTLE-based assignment brings no benefit, as expected for a base horizon clipped at $T_{\max}$. LS and CV collapse again at $\Delta t = 0.05$ and are otherwise worse than the best fixed-horizon model with a very large spread over seeds. WL is worse than the best fixed-horizon model at every timestep.
 
 \paragraph{Takeaway.}
-\emph{Once the Rössler task constrains the model, LM gives the same kind of gain under an equal budget as on the two Lorenz systems.} This supports the interpretation that the adaptive horizon pays off when the problem is limited by model capacity or by compute, and not when every fixed horizon already solves it.
+Once the Rössler task \emph{constrains the model}, LM gives the same kind of gain under an equal budget as on the two Lorenz systems. This supports the interpretation that the adaptive horizon pays off when the problem is limited by model capacity or by compute, and not when every fixed horizon already solves it.
 
 \subsection{Summary Across Methods}
 \label{sec:summary}
