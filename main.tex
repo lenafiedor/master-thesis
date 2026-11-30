@@ -440,8 +440,6 @@ Each method is compared with the best fixed-horizon model of the same training r
 
 Tables~\ref{tab:results-rossler}-\ref{tab:results-lorenz96} give the median MSE with its standard deviation over seeds, and the number of seeds on which a method beats the reference. Significance is assessed with a two-sided exact sign test, Holm-corrected within each block of a table. The results in other error measures (NRMSE, SMAPE) are given in Appendix~\ref{app:metrics}; forecasts beyond the training window are evaluated with the valid prediction time (VPT) in Section~\ref{sec:long-horizon}.
 
-The VPT of a single forecast is the number of rollout steps before its normalized root mean squared error (NRMSE), i.e., the RMSE over the state coordinates in normalized units, first exceeds a threshold $\epsilon$. Forecasts that never exceed the threshold are censored at the rollout length. We use $\epsilon = 0.5$, i.e., half of the standard deviation of a coordinate over the attractor. The VPT of a model is the median over all validation samples, and it is converted to Lyapunov times by multiplying it by $\Delta t \, \hat\lambda_{\max}$, so that it can be compared across systems and timesteps.
-
 The following subsections go through the methods in the order in which they were introduced.
 
 \subsection{Fixed-Horizon Baseline}
@@ -601,7 +599,9 @@ In normalized coordinates, the knee hardly varies between the tested systems, so
   \label{fig:vpt}
 \end{figure}
 
-All models are trained and selected on rollouts of at most ten steps. To test whether the differences persist beyond this window, every model was rolled out for 100 steps (500 for Rössler) and its VPT was computed (Figure~\ref{fig:vpt}).
+All models are trained and selected on rollouts of at most ten steps. To test whether the differences persist beyond this window, we compare the models by their valid prediction time (VPT), i.e., how long their forecasts stay close to the true trajectory (Figure~\ref{fig:vpt}).
+
+Every model is rolled out from each validation sample for 100 steps (500 for Rössler, whose errors grow more slowly). The VPT of a single forecast is the number of rollout steps before its normalized root mean squared error (NRMSE), i.e., the RMSE over the state coordinates in normalized units, first exceeds a threshold $\epsilon$. Forecasts that never exceed the threshold are censored at the rollout length. We use $\epsilon = 0.5$, i.e., half of the standard deviation of a coordinate over the attractor. The VPT of a model is the median over all validation samples, and it is converted to Lyapunov times by multiplying it by $\Delta t \, \hat\lambda_{\max}$, so that it can be compared across systems and timesteps.
 
 \paragraph{Fixed horizon.}
 On Lorenz-63, the VPT keeps increasing with the training horizon beyond $T^*_{\mathrm{all}}$: the ten-step MSE favors shorter horizons than long-term stability does. On Lorenz-96, the opposite happens at the larger timesteps: models trained at the longest horizons lose their forecast skill almost entirely, which suggests that 200 epochs are not enough for long-horizon training on this system.
