@@ -491,7 +491,7 @@ Wherever CV trains successfully, it selects a horizon at least as long as $T^*_{
 ET does not select a shorter horizon. At the end of training, its mean training horizon $\bar t^*$ is practically $T_{\max}$ on Rössler and Lorenz-63, and it falls clearly below $T_{\max}$ only on Lorenz-96 at the two larger timesteps ($\bar t^* = 9.5$ and $9.1$). Measured in Lyapunov times, ET therefore trains on longer rollouts than LM and CV, up to 2.3 times the fixed-horizon optimum. Its tolerance acts mainly early in training, when the forecast errors are still large (Section~\ref{sec:et}). On Lorenz-63 at the larger timesteps, where the optimum is much shorter than $T_{\max}$, this is the cause of its failure (Section~\ref{sec:results-et}).
 
 \paragraph{Upper bound from the lap duration.}
-For Lorenz-63, the mean lap duration gives an upper bound of about 14, 9 and 7 steps at $\Delta t = 0.05, 0.08, 0.1$ (Section~\ref{sec:lm-idea}). The fixed-horizon optima and $T_{\mathrm{base}}$ lie below this bound at every timestep. The horizon selected by CV slightly exceeds it at $\Delta t = 0.1$, and the horizon of ET exceeds it at both larger timesteps, which are exactly the configurations in which ET fails.
+For Lorenz-63, the mean lap duration gives an upper bound of about 14, 9 and 7 steps at $\Delta t = 0.05, 0.08, 0.1$ (Section~\ref{sec:lm-idea}, Figure~\ref{fig:lorenz-laps}). The fixed-horizon optima and $T_{\mathrm{base}}$ lie below this bound at every timestep. The horizon selected by CV slightly exceeds it at $\Delta t = 0.1$, and the horizon of ET exceeds it at both larger timesteps, which are exactly the configurations in which ET fails.
 
 \paragraph{Rössler.}
 All methods train on $T_{\max} = 10$ or very close to it, which coincides with the 200-epoch optimum at the boundary of the search range (Section~\ref{sec:results-fixed}). The horizon choice therefore cannot distinguish the methods on this system.
@@ -504,16 +504,16 @@ All methods train on $T_{\max} = 10$ or very close to it, which coincides with t
 \input{tables/table_lorenz}
 \input{tables/table_lorenz96}
 
-LS starts at $T = 1$ and increases the horizon by one every 20 epochs up to $T_{\max} = 10$ (Section~\ref{sec:ls}).
+The fixed-horizon results show that the optimal training horizon has to be found by a grid search, and that its outcome depends on the training budget and on the evaluation scope. The adaptive methods in the following subsections try to avoid this search: each trains a single model, at most at the cost of the full 20-epoch sweep, and the question is whether this model matches the best fixed-horizon model of the same regime (Tables~\ref{tab:results-rossler}-\ref{tab:results-lorenz96}). LS is the simplest attempt. Instead of choosing one horizon, it exposes the model to all of them in turn: it starts at $T = 1$ and increases the horizon by one every 20 epochs up to $T_{\max} = 10$ (Section~\ref{sec:ls}), so that its schedule uses exactly the budget of the 20-epoch sweep.
 
 LS is the least reliable method. On Lorenz-63, it has the highest error of all methods. On Rössler at $\Delta t = 0.05$ and on Lorenz-96, it collapses: all seeds converge to practically the same poor solution, several times worse than the fixed-horizon optimum. Only on Rössler at the larger timesteps does it come close to the optimum.
 
-This is what the design of LS suggests (Section~\ref{sec:ls}): the last stages of the schedule force rollouts up to $T_{\max} = 10$, which exceeds the predictable range of the two Lorenz systems, while the slowly diverging Rössler system tolerates such horizons.
+The failure can be explained by the fixed schedule (Section~\ref{sec:ls}): its last stages force rollouts up to $T_{\max} = 10$, which exceeds the predictable range of the two Lorenz systems, while the slowly diverging Rössler system tolerates such horizons.
 
 \subsection{Cross-Validation Minimum Search}
 \label{sec:results-cv}
 
-CV increases the horizon during a curriculum phase, selects the horizon with the lowest validation error, and continues training there (Section~\ref{sec:cv}). The selected horizons are discussed in Section~\ref{sec:results-horizons}; CV usually selects a longer horizon than $T^*_{\mathrm{all}}$.
+LS fails because its schedule keeps increasing the horizon up to $T_{\max}$, even after the rollouts have exceeded the predictable range of the system. The horizon should instead stop growing once longer rollouts no longer improve the model, and the point at which this happens is not known in advance. Cross-validation (CV) determines it from the validation error during training: it increases the horizon in a curriculum phase, selects the model checkpoint with the lowest validation error, and continues training there (Section~\ref{sec:cv}). The selected horizons are discussed in Section~\ref{sec:results-horizons}; CV usually selects a longer horizon than $T^*_{\mathrm{all}}$.
 
 On Lorenz-63, CV is clearly worse than the fixed-horizon optimum, especially at $T_{\mathrm{val}} = 1$. On Rössler at $\Delta t = 0.05$ and on Lorenz-96, it collapses in the same way as LS: the validation error never leaves its initial level during the curriculum, so every stage ends as early as allowed and the selected horizon carries no information. On Rössler at the larger timesteps, CV is close to the optimum and selects the same horizon as the grid search.
 
