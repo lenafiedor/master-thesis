@@ -540,7 +540,7 @@ At 200 epochs, LM stays close to an oracle choice of the fixed horizon on all sy
 \subsubsection{Randomized Lyapunov-Mean Control}
 \label{sec:results-lmr}
 
-LMR uses the same horizons as LM but randomly permutes them across samples, removing the link to the local FTLE (Section~\ref{sec:lmr}).
+LM differs from fixed-horizon training in two ways: it mixes rollout lengths around a base horizon, and it gives shorter horizons to locally more chaotic states. Its gains could come from either. The randomized control (LMR) separates the two: it uses the same horizons as LM but randomly permutes them across samples (Section~\ref{sec:lmr}). It therefore keeps the horizon distribution and the training cost, but removes the link to the local FTLE. If LMR performs as well as LM, the local FTLE contributes nothing beyond the horizon distribution; if it performs worse, the per-sample assignment matters.
 
 Assigning horizons by the local FTLE helps only on Lorenz-63, where randomly permuting the horizons (LMR) increases the error at the two larger timesteps. On Rössler and Lorenz-96, LMR is as good as or slightly better than LM. On Rössler, the comparison has little meaning, since the clipped base horizon leaves almost no room for different assignments. Most of the benefit of LM therefore comes from choosing the \emph{mean} horizon and mixing rollout lengths around it, not from matching individual samples to their local instability.
 
