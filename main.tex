@@ -469,9 +469,9 @@ Fixed-horizon models are trained at a single horizon $T \in \{1, \dots, 10\}$ fo
 \end{figure}
 
 \paragraph{The optimal horizon depends on the training budget.}
-With longer training, the optimal horizon moves to longer rollouts in almost every configuration (Table~\ref{tab:horizons}, Figure~\ref{fig:optimal-horizon-budget}). After 20 epochs, the error increases steeply beyond $T^*$; after 200 epochs, this rise is much flatter (Figure~\ref{fig:fixed-horizon-curves}). Long-horizon training needs more time to pay off. A horizon found with a cheap search therefore does not transfer to a longer training run: training for 200 epochs at the 20-epoch optimum gives a noticeably higher error than at the 200-epoch optimum. The optimal horizon is thus a property of the system and of the available compute, which motivates choosing it during training rather than by a separate grid search.
+With longer training, the optimal horizon moves to longer rollouts in almost every configuration (Table~\ref{tab:horizons}, Figure~\ref{fig:optimal-horizon-budget}). After 20 epochs, the error increases steeply beyond $T^*$; after 200 epochs, this rise is much flatter (Figure~\ref{fig:fixed-horizon-curves}). Long-horizon training needs more time to pay off. A horizon found with a cheap search therefore does not transfer to a longer training run: training for 200 epochs at the 20-epoch optimum gives a noticeably higher error than at the 200-epoch optimum (Figure~\ref{fig:optimal-horizon-budget}). The optimal horizon is thus a property of the system and of the available compute, which motivates choosing it during training rather than by a separate grid search.
 
-\paragraph{The optimal horizon depends on what is evaluated.}
+\paragraph{The optimal horizon depends on what is evaluated.} 
 The best horizon for one-step accuracy is consistently shorter than the best horizon for pooled error, so no single training horizon is optimal for both. The one-step optimum is also poorly determined: it varies widely between seeds and does not stabilize with longer training.
 
 \paragraph{Rössler.}
