@@ -280,15 +280,15 @@ Based on cross-validation performance, we report two horizon values for which th
 
 Each adaptive method is compared with the fixed-horizon baseline in one or both of two training regimes.
 
-\paragraph{Equal training length.}
-Models are trained for 200 epochs, the same number as the 200-epoch fixed-horizon models. This regime compares a method with an oracle choice of the fixed horizon, i.e., with the best of ten fully trained fixed-horizon models. It is used for all methods.
-
 \paragraph{Equal budget.}
 Models are trained with the computational budget of the full 20-epoch fixed-horizon sweep, i.e., of the grid search that one would otherwise run to choose the horizon. This regime asks whether a single adaptive model can replace the search. Since the cost of an epoch depends on the rollout lengths, the budget is measured in \emph{rollout steps}: one rollout step is one application of the model to one sample, together with its share of the backward pass. Because all methods share the same architecture, rollout steps are proportional to training FLOPs. One fixed-horizon model trained at horizon $T$ for $E$ epochs uses $E \cdot N_T \cdot T$ rollout steps, where $N_T = N - T$ is the number of training samples with a complete $T$-step target. The budget is the total of the 20-epoch sweep,
 \[
 B = \sum_{T=1}^{T_{\max}} 20 \cdot N_T \cdot T.
 \]
-During training, every batch is charged its batch size times the number of steps it is rolled out, and training stops before the first batch that would exceed the remaining budget, regardless of the number of epochs completed. Any precomputation a method needs from the true dynamics is converted into rollout steps by comparing FLOPs and subtracted from $B$. The equal-budget regime is used for LM and ET, whose cost per epoch varies; the method-specific details of the accounting are given in their subsections. For LS, the two regimes coincide: its schedule of ten 20-epoch stages at $T = 1, \dots, 10$ uses exactly the rollout steps of the 20-epoch sweep.
+During training, every batch is charged its batch size times the number of steps it is rolled out, and training stops before the first batch that would exceed the remaining budget, regardless of the number of epochs completed. Any precomputation a method needs from the true dynamics is converted into rollout steps by comparing FLOPs and subtracted from $B$. The equal-budget regime is used for LM and ET, whose cost per epoch varies; the method-specific details of the accounting are given in their subsections.
+
+\paragraph{Equal training length.}
+Models are trained for 200 epochs, the same number as the 200-epoch fixed-horizon models. This regime compares a method with an oracle choice of the fixed horizon, i.e., with the best of ten fully trained fixed-horizon models. It is used for all methods. For LS, the two regimes coincide: its schedule of ten 20-epoch stages at $T = 1, \dots, 10$ uses exactly the rollout steps of the 20-epoch sweep.
 
 Equal-budget models are compared with the best 20-epoch fixed-horizon model, and equal-length models with the best 200-epoch fixed-horizon model (Section~\ref{sec:reporting}).
 
