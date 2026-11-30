@@ -535,7 +535,7 @@ The Lyapunov-mean method (LM) assigns each training sample a horizon around a ba
 Trained with the same budget of rollout steps as the 20-epoch fixed-horizon sweep (Section~\ref{sec:regimes}), LM gives its clearest gains (Figure~\ref{fig:validation-curves-budget}). On Lorenz-96, it beats the best fixed-horizon model of the sweep at every timestep, both in the one-step error ($T_{\mathrm{val}} = 1$) and in the error pooled over $T_{\mathrm{val}} = 1, \dots, 10$; in the pooled error, it does so on almost every seed. On Lorenz-63, it is better in the pooled error but not in the one-step error. On Rössler, it does not improve on the best fixed-horizon model.
 
 \paragraph{Equal training length.}
-At 200 epochs, LM stays close to an oracle choice of the fixed horizon on all systems over the full validation window (Appendix~\ref{app:epoch-curves}, Figure~\ref{fig:validation-curves-lm}), but is slightly and, on Lorenz-96, significantly worse. It loses more at $T_{\mathrm{val}} = 1$: $T_{\mathrm{base}}$ targets multi-step predictability and is longer than the one-step optimum, so training for long-horizon stability costs some one-step accuracy.
+When trained for 200 epochs (Section~\ref{sec:regimes}), LM stays close to an oracle choice of the fixed horizon on all systems over the full validation window (Appendix~\ref{app:epoch-curves}, Figure~\ref{fig:validation-curves-lm}), but is slightly and, on Lorenz-96, significantly worse. It loses more at $T_{\mathrm{val}} = 1$, since $T_{\mathrm{base}}$ targets multi-step predictability and is longer than the one-step optimum, so training for long-horizon stability costs some one-step accuracy.
 
 \subsubsection{Randomized Lyapunov-Mean Control}
 \label{sec:results-lmr}
