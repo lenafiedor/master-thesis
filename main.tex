@@ -530,7 +530,7 @@ The Lyapunov-mean method (LM) assigns each training sample a horizon around a ba
 \end{figure}
 
 \paragraph{Equal budget.}
-Trained with the same budget of rollout steps as the 20-epoch fixed-horizon sweep (Section~\ref{sec:regimes}), LM gives its clearest gains (Figure~\ref{fig:validation-curves-budget}). On Lorenz-96, it beats the best fixed-horizon model of the sweep at every timestep, both in the one-step error ($T_{\mathrm{val}} = 1$) and in the error pooled over $T_{\mathrm{val}} = 1, \dots, 10$; in the pooled error, it does so on almost every seed. On Lorenz-63, it is better in the pooled error but not in the one-step error. On Rössler, it does not improve on the best fixed-horizon model.
+Trained with the same budget of rollout steps as the 20-epoch fixed-horizon sweep (Section~\ref{sec:regimes}), LM gives its clearest gains (Figure~\ref{fig:validation-curves-budget}). On Lorenz-96, it beats the best fixed-horizon model of the sweep at every timestep, both in the one-step error ($T_{\mathrm{val}} = 1$) and in the error pooled over $T_{\mathrm{val}} = 1, \dots, 10$; in the pooled error, it does so on 16 to 19 of the 20 seeds. On Lorenz-63, it is better in the pooled error but not in the one-step error. On Rössler, it does not improve on the best fixed-horizon model.
 
 \paragraph{Equal training length.}
 When trained for 200 epochs (Section~\ref{sec:regimes}), LM stays close to an oracle choice of the fixed horizon on all systems over the full validation window (Appendix~\ref{app:epoch-curves}, Figure~\ref{fig:validation-curves-lm}), but is slightly and, on Lorenz-96, significantly worse. It loses more at $T_{\mathrm{val}} = 1$, since $T_{\mathrm{base}}$ targets multi-step predictability and is longer than the one-step optimum, so training for long-horizon stability costs some one-step accuracy.
@@ -621,7 +621,7 @@ Rössler is the exception in the results so far: LM, which improves on the best 
 After 20 epochs, the optimal horizon moves from the boundary into the interior of the search range ($T^*_{\mathrm{all}} = 7, 5, 4$ compared with $9, 8, 7$ for the standard model), and the error rises steeply beyond it. After 200 epochs, the optimum stays at long horizons ($T^*_{\mathrm{all}} = 10, 8, 10$), consistent with the observation that long-horizon training needs more time to pay off (Section~\ref{sec:results-fixed}). The spread over seeds is much larger than for the $3 \times 10$ model, i.e., training of the small model is less reliable.
 
 \paragraph{Equal budget.}
-In contrast to the $3 \times 10$ model, the budget-matched LM now beats the best 20-epoch fixed-horizon model over the full validation window at every timestep. At $T_{\mathrm{val}} = 1$, it is better at $\Delta t = 0.05$ and $0.1$ and comparable at $\Delta t = 0.08$. Due to the large spread over the seeds, the differences are not significant after the Holm correction.
+In contrast to the $3 \times 10$ model, the budget-matched LM now beats the best 20-epoch fixed-horizon model at every timestep, both over the full validation window and at $T_{\mathrm{val}} = 1$. Due to the large spread over the seeds, only the pooled difference at $\Delta t = 0.05$ is significant after the Holm correction.
 
 \paragraph{Equal training length.}
 At 200 epochs, LM is again close to the best fixed-horizon model, and none of the differences is significant.
@@ -702,9 +702,9 @@ A natural next step would be to benchmark the LM method on real-world datasets o
 
 Tables~\ref{tab:nrmse} and~\ref{tab:smape} repeat the pooled comparison of Section~\ref{sec:summary} with NRMSE and SMAPE instead of MSE. The fixed-horizon references are kept at the MSE-selected $T^*_{\mathrm{all}}$, so the tables test whether the conclusions depend on the error measure, not whether another horizon would be optimal for it.
 
-The NRMSE ranking agrees with the MSE ranking in almost all configurations. The budget-matched LM is better than the best 20-epoch fixed-horizon model on Lorenz-63 and Lorenz-96 and equal within rounding on Rössler; at 200 epochs, LM is within 5\% of the best fixed-horizon model. The collapse of LS and VS on Rössler at $\Delta t = 0.05$ and on Lorenz-96 is equally visible.
+The NRMSE ranking agrees with the MSE ranking in almost all configurations. The budget-matched LM is better than the best 20-epoch fixed-horizon model on Lorenz-63 and Lorenz-96; on Rössler, it is better at $\Delta t = 0.05$ and within $0.1$ of it at the other two timesteps; at 200 epochs, LM is within 5\% of the best fixed-horizon model. The collapse of LS and VS on Rössler at $\Delta t = 0.05$ and on Lorenz-96 is equally visible.
 
-SMAPE agrees with this picture on Lorenz-63 and Lorenz-96, but favors the budget-matched LM on Rössler at all three timesteps, where it is slightly worse than the fixed-horizon model in MSE at $\Delta t = 0.08$ and $0.1$. SMAPE is large for Rössler and Lorenz-96 because their coordinates frequently pass through zero, where the relative error is dominated by the small denominator; it is therefore not suited to compare systems with each other.
+SMAPE agrees with this picture on Lorenz-63 and Lorenz-96, but favors the budget-matched LM on Rössler at $\Delta t = 0.05$ and $0.08$, although it is slightly worse than the fixed-horizon model in MSE at $\Delta t = 0.08$. SMAPE is large for Rössler and Lorenz-96 because their coordinates frequently pass through zero, where the relative error is dominated by the small denominator; it is therefore not suited to compare systems with each other.
 
 \section{Validation Curves at Equal Training Length}
 \label{app:epoch-curves}
