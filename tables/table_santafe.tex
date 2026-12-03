@@ -1,0 +1,25 @@
+\begin{table}[htbp]
+  \centering
+  \caption{Santa Fe laser under an equal budget. Each row is a budget, the rollout steps of a 20-epoch fixed-horizon sweep over $T = 1, \dots, T_B$. $T^*$: best fixed horizon of that sweep and its median test MSE pooled over $T_{\mathrm{val}} = 1, \dots, 10$ (normalized units, $\times 10^{-2}$). Method columns: relative difference of the median pooled MSE to the best fixed-horizon model, with the number of seeds (of 20) on which the method is better. $^{*}$: two-sided exact sign test, Holm-corrected within each column, $p < 0.05$. LM and WL are infeasible at $T_B = 1$, where the instability scores cost more than the whole budget.}
+  \label{tab:results-santafe}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} cc c rr rr rr rr rr}
+    \toprule
+    & \multicolumn{2}{c}{Fixed} & \multicolumn{2}{c}{LS} & \multicolumn{2}{c}{VS} & \multicolumn{2}{c}{LM} & \multicolumn{2}{c}{WL} & \multicolumn{2}{c}{ET} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}\cmidrule(lr){10-11}\cmidrule(lr){12-13}
+    $T_B$ & $T^*$ & MSE & $\Delta$ & wins & $\Delta$ & wins & $\Delta$ & wins & $\Delta$ & wins & $\Delta$ & wins \\
+    \midrule
+    1 & 1 & 10.82 & $0\%$ & 0 & $-3\%$ & 11 & \multicolumn{2}{c}{infeasible} & \multicolumn{2}{c}{infeasible} & $+73\%^{*}$ & 0 \\
+    2 & 2 & 7.52 & $-18\%^{*}$ & 19 & $-21\%^{*}$ & 16 & $+88\%^{*}$ & 0 & $+228\%^{*}$ & 0 & $-11\%^{*}$ & 19 \\
+    3 & 3 & 7.32 & $-31\%^{*}$ & 19 & $-31\%^{*}$ & 16 & $-15\%^{*}$ & 16 & $+92\%^{*}$ & 0 & $-28\%^{*}$ & 20 \\
+    4 & 3 & 7.32 & $-27\%^{*}$ & 16 & $-31\%^{*}$ & 20 & $-32\%^{*}$ & 20 & $-1\%$ & 6 & $-33\%^{*}$ & 20 \\
+    5 & 3 & 7.32 & $-30\%^{*}$ & 17 & $-35\%^{*}$ & 20 & $-36\%^{*}$ & 20 & $-27\%^{*}$ & 20 & $-38\%^{*}$ & 20 \\
+    6 & 3 & 7.32 & $-33\%^{*}$ & 19 & $-40\%^{*}$ & 20 & $-38\%^{*}$ & 20 & $-35\%^{*}$ & 20 & $-40\%^{*}$ & 20 \\
+    7 & 3 & 7.32 & $-33\%^{*}$ & 19 & $-44\%^{*}$ & 20 & $-40\%^{*}$ & 20 & $-43\%^{*}$ & 20 & $-42\%^{*}$ & 20 \\
+    8 & 3 & 7.32 & $-36\%^{*}$ & 19 & $-48\%^{*}$ & 20 & $-48\%^{*}$ & 20 & $-47\%^{*}$ & 20 & $-47\%^{*}$ & 20 \\
+    9 & 3 & 7.32 & $-38\%^{*}$ & 19 & $-52\%^{*}$ & 20 & $-50\%^{*}$ & 20 & $-50\%^{*}$ & 20 & $-49\%^{*}$ & 20 \\
+    10 & 3 & 7.32 & $-42\%^{*}$ & 20 & $-54\%^{*}$ & 20 & $-55\%^{*}$ & 20 & $-55\%^{*}$ & 20 & $-52\%^{*}$ & 20 \\
+    \bottomrule
+  \end{tabular*}
+\end{table}

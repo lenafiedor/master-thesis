@@ -27,9 +27,9 @@
 
 Forecasting chaotic dynamical systems is challenging because small differences in initial conditions grow rapidly, limiting the reliability of long-term predictions. In neural trajectory forecasting, the training horizon is therefore a central design choice: short horizons give accurate one-step models that do not learn how their errors compound, while long horizons force the model to fit targets dominated by divergence. Most forecasting setups train on single-step predictions, and when longer horizons are used, the horizon is chosen by an expensive grid search over fixed-horizon models. We show that the outcome of this search is not a property of the system alone: the optimal horizon shifts with the training budget, so it does not transfer between setups.
 
-We propose setting the training horizon from the maximal Lyapunov exponent of the system, further adjusted per sample according to the local instability measured by finite-time Lyapunov exponents. As a second approach, we propose error truncation, which stops the rollout loss of each sample once the model's own forecast error exceeds a tolerance derived from the finite-size Lyapunov exponent of the system. We compare both approaches with fixed-horizon models on the Rössler, Lorenz-63 and Lorenz-96 systems, treating the horizon optimization as a function of available computational resources.
+We propose setting the training horizon from the maximal Lyapunov exponent of the system, further adjusted per sample according to the local instability measured by finite-time Lyapunov exponents. As a second approach, we propose error truncation, which stops the rollout loss of each sample once the model's own forecast error exceeds a tolerance derived from the finite-size Lyapunov exponent of the system. We compare both approaches with fixed-horizon models on the Rössler, Lorenz-63 and Lorenz-96 systems and on the measured Santa Fe laser data, treating the horizon optimization as a function of available computational resources.
 
-Under an equal budget, the Lyapunov-based horizon matches or outperforms the best model of the grid search on both Lorenz systems and on a capacity-limited Rössler setup, and it extends the valid prediction time. With longer training, the gap to the best fixed-horizon model closes, and no method improves on the baseline when the task is easy enough for every fixed horizon to solve it. Most of the benefit comes from the Lyapunov-based choice of the mean horizon rather than from the sample-wise assignment. Error truncation, with its tolerance set without any search, is the best method on Rössler, where no horizon choice improves on the baseline, and improves multi-step accuracy on Lorenz-96.
+Under an equal budget, the Lyapunov-based horizon matches or outperforms the best model of the grid search on both Lorenz systems and on a capacity-limited Rössler setup, and it extends the valid prediction time. With longer training, the gap to the best fixed-horizon model closes, and no method improves on the baseline when the task is easy enough for every fixed horizon to solve it. Most of the benefit comes from the Lyapunov-based choice of the mean horizon rather than from the sample-wise assignment. Error truncation, with its tolerance set without any search, is the best method on Rössler, where no horizon choice improves on the baseline, and improves multi-step accuracy on Lorenz-96. On a measured signal, the Santa Fe laser, the methods can be applied with the Lyapunov quantities estimated from the data, and every adaptive method trained under an equal budget beats the grid search, although there the gain comes mainly from training a single model for longer.
 
 Overall, the results suggest that deriving the training horizon, or the error at which a rollout stops being informative, from the dynamics of the system is a cheap and effective alternative to grid search when compute or model capacity is limited, and that treating the prediction horizon as an adaptive component is a promising direction for improving neural forecasting in chaotic dynamical systems.
 
@@ -76,6 +76,7 @@ We study how the training horizon of neural forecasting models for chaotic syste
     \item \textbf{Lyapunov-based adaptive horizon.} We propose setting the training horizon from the maximal Lyapunov exponent of the system, combined with a per-sample assignment based on finite-time Lyapunov exponents (FTLEs), and compare it with three alternatives: a linear horizon scheduler, a validation-guided horizon search, and an FTLE-weighted loss.
     \item \textbf{Error-truncated horizon.} We propose truncating the rollout loss of each sample at the first step at which the model's forecast error exceeds a tolerance, and setting this tolerance from the knee of the finite-size Lyapunov exponent, i.e., the error size at which error growth stops being exponential. The tolerance is computed from the true dynamics at a negligible cost and charged to the training budget, so that no search over it is needed.
     \item \textbf{Empirical evaluation.} On the Rössler, Lorenz-63 and Lorenz-96 systems at several timesteps, the Lyapunov-based horizon matches or outperforms the best model of a grid search under an equal budget, and it extends the valid prediction time. Most of the gain comes from the Lyapunov-based choice of the mean horizon rather than from the sample-wise assignment, and no horizon choice improves on the baseline when the task is easy enough for every fixed horizon to solve it. Error truncation improves on the baseline even in this case, and the tolerance given by the finite-size Lyapunov exponent stays close to the best tested value across variants of Lorenz-96 whose Lyapunov times differ substantially.
+    \item \textbf{Real-world data.} We transfer all methods to a measured signal, the Santa Fe laser, by estimating the local instability and the finite-size Lyapunov exponent from neighbouring states of the recording, and charging this estimation to the budget. Under an equal budget, every adaptive method beats the best model of the grid search once the budget covers horizons of three or more steps.
 \end{enumerate}
 
 \newpage
@@ -669,6 +670,89 @@ Figures~\ref{fig:mse-heatmap-budget} and~\ref{fig:mse-heatmap-200} condense the 
 \paragraph{Advantage of adaptive methods.}
 Adaptive techniques show an advantage over the fixed baseline when a given approximation problem is constrained by either model capacity or a limited amount of computation. On Rössler, the budget-matched LM gives no gain with the $3 \times 10$ MLP, but beats the best fixed-horizon model of the sweep at every timestep once the capacity is reduced to $5 \times 5$ (Section~\ref{sec:results-rossler-small}).
 
+\newpage
+
+\section{Testing on a Real-World System}
+\label{sec:real-world}
+
+All experiments so far use simulated systems whose equations are known. The Lyapunov-based methods use them twice: the FTLEs of LM, LMR and WL are computed from the Jacobian, and the FSLE of ET from pairs of trajectories integrated from perturbed initial states. For a measured signal, neither is available. The state is not observed directly, the only data is a single noisy trajectory, and the time step is fixed by the measurement. In this section, we test whether the methods can be transferred to this setting and whether the conclusions of the budget experiments still hold. All quantities that previously came from the equations are estimated from the training data instead, and their cost is charged to the budget in the same way.
+
+\subsection{Santa Fe Laser Data}
+\label{sec:santafe-data}
+
+We use data set A of the Santa Fe time series competition \cite{weigend_time_1994}: the intensity of a far-infrared NH$_3$ laser, recorded in a regime that is well described by the Lorenz-Haken equations and shows chaotic intensity pulsations \cite{hubner_dimensions_1989}. The intensity oscillates with a period of about eight samples and a slowly growing amplitude, which collapses irregularly and builds up again (Figure~\ref{fig:santafe}a). The collapses are the hardest part of the series to forecast.
+
+\paragraph{Data and splits.}
+The recording has 10\,093 samples. It is split chronologically into a training (70\%), a validation (15\%) and a test split (15\%), i.e., 7\,065, 1\,514 and 1\,514 samples, and normalized with the scalar mean and standard deviation of the training split. Unlike for the simulated systems, the validation split is used during training: every model keeps the parameters of the epoch with the lowest validation loss. All reported errors are therefore computed on the test split, which no model sees during training or selection.
+
+\paragraph{Delay embedding.}
+The laser is observed through a single scalar. Following Takens' embedding theorem \cite{takens_detecting_1981}, we represent the state by a window of the $h = 8$ most recent samples, $\mathbf{x}_t = (s_{t-7}, \dots, s_t)$. The model is the same $3 \times 10$ residual MLP as for the Lorenz systems, but it predicts only the next sample $s_{t+1}$; the next state is obtained by shifting the window and appending the prediction, so the rollout is auto-regressive as before. The training loss and all error measures are computed on the predicted samples only, not on the entries of the window that are copied from the input. One model step is one recorded sample ($\Delta t = 1$).
+
+\subsection{Adapting the Methods to Measured Data}
+\label{sec:santafe-methods}
+
+\paragraph{Neighbour divergence instead of FTLEs.}
+Without equations, the local instability of a state has to be estimated from the data, by following nearby states of the recording forward in time \cite{rosenstein_practical_1993}. For every training state $\mathbf{x}_m$, we find its $k = 5$ nearest neighbours $\mathbf{x}_{n_1}, \dots, \mathbf{x}_{n_k}$ in the training split (Euclidean distance in the delay space). Neighbours closer than 50 samples in time are excluded (Theiler window \cite{theiler_spurious_1986}), since they lie on the same piece of trajectory and do not represent independent initial conditions. The local growth rate over a window of $W = 5$ samples is
+\[
+\Lambda_m = \frac{1}{kW} \sum_{i=1}^{k} \ln \frac{\left\| \mathbf{x}_{m+W} - \mathbf{x}_{n_i+W} \right\|}{\left\| \mathbf{x}_m - \mathbf{x}_{n_i} \right\|},
+\]
+which replaces the FTLE of Eq.~\eqref{eq:ftle} in LM and WL. Its mean over the training split, $\hat\lambda = 0.040$ per sample, replaces the MLE estimate in the base horizon (Eq.~\eqref{eq:t-base}). With $\gamma = 0.45$, the base horizon would be 11 samples, so it is clipped to the largest horizon of the budget (see below) at every budget. The divergence of neighbours mixes the growth of the error with the noise of the measurement and with the finite distance of the neighbours, so $\Lambda_m$ is a much rougher estimate than an FTLE computed from the Jacobian.
+
+\paragraph{Analogue FSLE.}
+The FSLE of ET is estimated in the same spirit, from pairs of analogues, i.e., pairs of similar states at different times in the recording \cite{boffetta_predictability_2002}. We take 2\,000 reference states of the training split, pair each with its 5 nearest neighbours outside the Theiler window, and follow the separation of each pair, measured as the RMSE between the two delay windows in normalized units, for 400 samples. The FSLE $\lambda(\delta)$ is then computed from the times at which the separations first cross the thresholds $\delta_n$, as in Section~\ref{sec:et}. Since the analogues start at a finite distance, the smallest threshold is the 25th percentile of the initial separations instead of a value close to zero, and the plateau of $\lambda(\delta)$ at small $\delta$ takes the role of $\lambda_{\max}$.
+
+The analogue FSLE has a plateau of $\lambda \approx 0.022$ per sample, i.e., a Lyapunov time of about 46 samples, and saturates at an RMSE of $1.33$, close to the value of $\sqrt{2}$ expected for independent states (Figure~\ref{fig:santafe}b). It does not drop below $0.75\,\lambda_{\max}$ before saturation, so it has no knee, and ET uses the fallback tolerance $\theta = 0.7$. The plateau is about half of the mean neighbour divergence $\hat\lambda$: the two estimates use different windows and distances, and both are affected by noise. By either estimate, a ten-step rollout covers only 0.2 to 0.4 Lyapunov times, similar to the Rössler system (Table~\ref{tab:horizons}).
+
+\paragraph{Budgets.}
+We vary the budget instead of fixing it at the cost of one sweep. The budget $B(T_B)$ is the cost of the 20-epoch fixed-horizon sweep over $T = 1, \dots, T_B$ (Section~\ref{sec:regimes}), for $T_B = 1, \dots, 10$, and each adaptive method is trained with $T_{\max} = T_B$. Every configuration is trained with 20 seeds, and evaluated against the best fixed-horizon model $T^*$ of the same sweep, at $T_{\mathrm{val}} = 1, \dots, 10$. The pooled error of a seed is its MSE averaged over the ten validation horizons. LS and VS train for $20\,T_B$ epochs, so they use at most the budget of the sweep. LM and ET are charged as in Sections~\ref{sec:lm} and~\ref{sec:et}. WL rolls out every sample to its base horizon, which, unlike for LM, is clipped at 10 and not at $T_B$. The precomputation is expensive relative to the small budgets of this data set (Table~\ref{tab:santafe-cost}). The neighbour divergence costs more than the whole budget at $T_B = 1$, so LM and WL cannot be trained there. The analogue FSLE uses about two thirds of the budget at $T_B = 1$.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Cost of the precomputation on the Santa Fe laser as a fraction of the budget $B(T_B)$ (in rollout steps), and the number of epochs that remain for training (median over seeds). One rollout step of the MLP costs about 4\,300 FLOPs. The neighbour divergence (LM, WL) costs $1.2 \times 10^{9}$ FLOPs and the analogue FSLE (ET) $4.2 \times 10^{8}$ FLOPs. LS and VS need no precomputation and train for $20\,T_B$ epochs.}
+  \label{tab:santafe-cost}
+  \small
+  \begin{tabular}{c r r r r r r}
+    \toprule
+    & & \multicolumn{2}{c}{Precomputation (\% of $B$)} & \multicolumn{3}{c}{Epochs} \\
+    \cmidrule(lr){3-4}\cmidrule(lr){5-7}
+    $T_B$ & $B$ (rollout steps) & LM, WL & ET & LM & WL & ET \\
+    \midrule
+    1  & 141\,140   & 196\% & 68\% & -- & -- & 7 \\
+    2  & 423\,380   & 65\%  & 23\% & 11 & 3  & 24 \\
+    3  & 846\,680   & 33\%  & 11\% & 27 & 9  & 36 \\
+    5  & 2\,116\,300 & 13\%  & 4.5\% & 53 & 27 & 58 \\
+    10 & 7\,756\,100 & 3.6\% & 1.2\% & 107 & 107 & 109 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Results}
+\label{sec:santafe-results}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figs/santafe.pdf}
+  \caption{Santa Fe laser. (a) The first 600 samples of the recording. (b) Analogue FSLE in normalized units: plateau $\lambda_{\max}$ (dashed), the knee criterion $0.75\,\lambda_{\max}$ (dotted), which is not crossed, and the fallback tolerance of ET. (c) Median pooled test MSE (over 20 seeds and $T_{\mathrm{val}} = 1, \dots, 10$) vs.\ budget $T_B$, for the best fixed-horizon model of the 20-epoch sweep up to $T_B$ (dashed) and every adaptive method trained with the same budget.}
+  \label{fig:santafe}
+\end{figure}
+
+\input{tables/table_santafe}
+
+\paragraph{Fixed horizon.}
+The best fixed horizon is $T^* = 3$ for every budget $T_B \geq 3$, i.e., about 0.07 to 0.12 Lyapunov times. Longer fixed horizons are worse after 20 epochs, so increasing the sweep beyond $T_B = 3$ does not improve the baseline (Figure~\ref{fig:santafe}c). The one-step optimum is $T = 1$ at every budget.
+
+\paragraph{Adaptive methods.}
+From $T_B = 3$ on, every method except WL beats the best fixed-horizon model on at least 16 of the 20 seeds, and WL does so from $T_B = 5$ on (Table~\ref{tab:results-santafe}). In contrast to the fixed-horizon sweep, the error of the adaptive models keeps decreasing with the budget. At $T_B = 10$, LM, WL, VS and ET reduce the pooled error by 52 to 55\%, and LS by 42\%. At this budget, LS, VS and ET are also better at $T_{\mathrm{val}} = 1$ on every seed, and LM and WL on 19 and 20 seeds. The four best methods lie within 8\% of each other, less than the spread over seeds, so the data do not separate them. Unlike on the Lorenz systems, LS and VS do not collapse: as on Rössler, a ten-step rollout stays well inside the predictable range of the laser.
+
+\paragraph{Small budgets.}
+At the smallest budgets, the precomputation decides the outcome. ET is 73\% worse than the fixed-horizon model at $T_B = 1$, where the FSLE leaves it only 7 epochs, but better from $T_B = 2$ on. LM is 88\% worse at $T_B = 2$, where the neighbour divergence takes 65\% of the budget, and better from $T_B = 3$ on. WL suffers most: it rolls out ten steps even when the budget only pays for a sweep up to $T_B = 2$ or 3, and trains for 3 and 9 epochs. LS and VS, which need no precomputation, are the only methods that never lose to the baseline.
+
+\paragraph{Where does the gain come from?}
+The fixed-horizon models of the sweep are trained for 20 epochs each, whereas the adaptive models spend the whole budget on one model and train for about 110 (LM, WL, ET) or 200 epochs (LS, VS) at $T_B = 10$. On the laser, a single model trained longer is better than any of the short runs of the sweep, regardless of how its horizon is chosen: even LS, the weakest method on the simulated systems, beats the baseline. The comparison thus confirms the premise of the equal-budget regime: spending the budget of a grid search on one adaptive model is better than spending it on the search. It does not show that the Lyapunov-based horizon or the FSLE-based tolerance are better than simpler schedules on this data set: LM and ET are not better than VS, which uses no information about the dynamics. Since the base horizon of LM is clipped to $T_B$ at every budget, LM trains essentially at the longest horizon of the budget, and so does ET, whose final mean training horizon is $\bar t^* = 9.75$ at $T_B = 10$.
+
+\paragraph{Limitations.}
+The laser is a single, low-dimensional, and comparatively regular data set, and the test split covers only about 1\,500 samples, i.e., a handful of collapses. We tested only the equal-budget regime, without 200-epoch fixed-horizon models and without the randomized control LMR, so the role of the sample-wise assignment remains open here. The estimates of the local instability and of the FSLE from neighbouring states are noisy, their cost is not negligible for small data sets, and their parameters (number of neighbours, Theiler window, window length) were not tuned.
+
 \section{Conclusion}
 
 We demonstrated the advantages of an adaptive approach in finding optimal temporal horizons for forecasting chaotic dynamical systems. First, we show that this optimum depends on the task considered and the available compute budget. Treating optimal horizons as a function of computational resources, we developed an algorithm to find a good forecasting horizon without training and validating a set of fixed models, but relying solely on the estimate of the system's maximal Lyapunov exponent. Horizons that this method yields overlap to a large extent with the horizons chosen by cross-validation of the fixed models, which represent the commonly used approach and form our baseline.
@@ -676,6 +760,8 @@ We demonstrated the advantages of an adaptive approach in finding optimal tempor
 We also tried to incorporate the information about local instability into training by mapping finite-time Lyapunov exponents to sample-wise horizons. However, this approach did not show a consistent improvement in the dynamical systems considered, giving similar results to its variant with randomized mapping.
 
 Finally, we let the model itself decide how far each sample is rolled out, by truncating the rollout loss once the forecast error exceeds a tolerance derived from the finite-size Lyapunov exponent. This error-truncated training needs no search over the horizon or the tolerance, makes long training horizons usable where fixed-horizon training collapses, and is the only method that significantly improves on the fixed-horizon baseline on the Rössler system. Its weakness lies in systems whose finite-size Lyapunov exponent has no knee, where the tolerance has to fall back to a default value.
+
+On a measured signal, the Santa Fe laser, both approaches can be used without the governing equations: the local instability and the finite-size Lyapunov exponent are estimated from neighbouring states of the recording, at a cost that is charged to the budget. Under an equal budget, every adaptive method beats the best model of the fixed-horizon sweep once the budget covers horizons of three or more steps, and halves its error at the largest budget. On this data set, however, the gain comes from spending the budget on a single, longer-trained model rather than from the dynamics-based horizon choice, which does not outperform the validation-guided search; at the smallest budgets, the cost of the estimates outweighs their benefit.
 
 \section{Future Work}
 
@@ -685,7 +771,7 @@ Error truncation (Section~\ref{sec:et}) leaves three open questions. First, the 
 
 In terms of MLE-informed horizon calculation, a possible extension could investigate where the empirically found Lyapunov fraction parameter $\gamma$ comes from and replace the hard-coded value with an adaptive mechanism. In the current implementation of the base horizon, there is no notion of either the computational budget or the target validation horizon, so it is task- and budget-agnostic.
 
-A natural next step would be to benchmark the LM method on real-world datasets or discrete chaotic systems. For real data without known governing equations, the Jacobian of the system is not available, so the MLE would have to be estimated from data, e.g., from a learned model of the dynamics or from the divergence of nearby trajectory segments. Whether such estimates are accurate enough to guide the horizon choice remains to be tested.
+The test on the Santa Fe laser (Section~\ref{sec:real-world}) shows that the methods can be applied to measured data, with the Lyapunov quantities estimated from neighbouring states. It does not yet show that these estimates are accurate enough to guide the horizon: on the laser, the base horizon is clipped to the largest horizon of the budget, and the dynamics-based methods do not outperform the validation-guided search. Data sets with shorter Lyapunov times relative to the sampling interval, higher-dimensional observations, and longer recordings, on which the 200-epoch regime and the randomized control can also be tested, are needed to answer this. Cheaper estimators of the local instability would make the methods usable at small budgets.
 
 \clearpage
 \bibliographystyle{plain}
