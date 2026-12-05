@@ -293,10 +293,20 @@ Models are trained for 200 epochs, the same number as the 200-epoch fixed-horizo
 
 Equal-budget models are compared with the best 20-epoch fixed-horizon model, and equal-length models with the best 200-epoch fixed-horizon model (Section~\ref{sec:reporting}).
 
+The adaptive methods described in the following subsections differ mainly in how the training horizon is set and how it changes during training. Figure~\ref{fig:horizon-schematic-overview} gives an overview: LS and VS change one global horizon according to a schedule, LM and WL fix sample-dependent horizons or step weights before training, and in ET the horizon of every sample follows the accuracy of the model.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figs/horizon_schematic_overview.pdf}
+    \caption{Schematic evolution of the training horizon in the adaptive methods (illustrative curves, not measured). (a)~LS increases $T$ by one every 20 epochs up to $T_{\max}$. (b)~VS runs a curriculum with stall-triggered stages, caches one candidate per horizon (circles), restores the best one and trains at the selected $T^*$ for the remaining epochs. (c)~LM assigns every sample a horizon $T_m \in [T_{\mathrm{l}}, T_{\mathrm{h}}]$ around $T_{\mathrm{base}}$ before training; the line width indicates the share of samples, and LMR permutes the same horizons across samples. (d)~WL rolls out all samples for $T_{\mathrm{base}}$ steps but down-weights the steps beyond the predictable range of each sample (red band). (e)~In ET, the per-sample horizon $t^*_m$ grows as the forecast error of the model decreases (line: mean $\bar t^*$; band: 10--90\% of samples).}
+    \label{fig:horizon-schematic-overview}
+\end{figure}
+
 \subsection{Linear Horizon Scheduler}
 \label{sec:ls}
 
 First, we tried a naive approach to finding the optimal horizon by setting up a \textbf{linear horizon scheduler (LS)}, which starts at $T=1$ and increases $T$ by one every 20 epochs up to $T_{\max} = 10$. Similarly to the fixed-horizon setup, we trained 20 adaptive models for each system and $\Delta t$ for 200 epochs. The total number of epochs is equal to the full 20-epoch fixed-horizon sweep to match the computation budget ($10 \times 20$ epochs vs.\ 200 epochs). The optimizer state is preserved across all $T$ changes. In each stage, the training loss is the same as for a fixed-horizon model at the current $T$, i.e., the MSE averaged over the $T$ steps of the rollout.
+The resulting staircase schedule is shown in Figure~\ref{fig:horizon-schematic-overview}.
 
 In this case, as explained in Section~\ref{sec:fixed-horizon}, the validation error of LS models is often much larger than that of the best fixed-horizon model, since the choice of $T_{\max} = 10$ is arbitrary and does not reflect the system's uncertainty in any way. Due to the long horizons enforced in the last stages of training, errors explode and models diverge. A better approach would therefore be to use the Lyapunov time of the system to guide the choice of $T_{\max}$. As can be observed in Figure~\ref{fig:validation-curves}, the predictability of the system depends directly on its complexity. In Lorenz-63 and Lorenz-96, which have a higher MLE and are therefore more chaotic than Rössler, $\tau = 0.80$ is already too long a rollout, so training with this horizon degrades the model. Meanwhile, the Rössler system can be effectively trained with $\tau = 0.80$, making LS models perform reasonably well.
 
@@ -312,6 +322,14 @@ Training starts at a horizon of one, and at every stage the training loss is the
 
 \paragraph{Selection and training phase.}
 When the stage at $T_{\max} = 10$ ends, the candidate with the lowest cached score is selected (ties are resolved in favor of the larger horizon), its parameters are restored, and training continues at the selected horizon until the total of 200 epochs is reached.
+Both phases are illustrated in Figure~\ref{fig:horizon-schematic-vs}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figs/horizon_schematic_vs.pdf}
+    \caption{Schematic of validation-guided horizon search (illustrative). Top: training horizon over epochs. Each curriculum stage lasts between 5 and 20 epochs and ends when the smoothed validation score stalls; at every stage boundary, one candidate is cached (circles). After the stage at $T_{\max}$, the candidate with the lowest score (filled) is restored and training continues at its horizon $T^*$. Bottom: smoothed validation MSE at $T_{\mathrm{val}} = 10$, with the cached candidate scores labeled by their horizon.}
+    \label{fig:horizon-schematic-vs}
+\end{figure}
 
 This approach is still not ideal, as it favors longer horizons due to more training time. Horizons that would win in an offline cross-validation do not receive enough training time, so later candidates usually score lower MSE, and the picked checkpoint is suboptimal. Note that VS selects the horizon online, within a single training run, unlike the offline cross-validation of separately trained fixed-horizon models (Section~\ref{sec:fixed-horizon}).
 
@@ -367,6 +385,8 @@ Interpretation:
     \item If $\Lambda_m < \mu_{\Lambda}$, then $z_m < 0$ and $T_m$ becomes longer: locally more predictable states are trained on longer rollouts.
 \end{itemize}
 
+This mapping is illustrated in Figure~\ref{fig:horizon-schematic-lm}.
+
 Each sample is rolled out auto-regressively for its own horizon $T_m$, and its loss is the MSE averaged over these $T_m$ steps.
 
 \paragraph{Note.}
@@ -387,6 +407,13 @@ The LM models differ from fixed-horizon training in two ways: they expose the mo
 
 where $S_N$ denotes the set of permutations of the sample indices. The permutation $\pi$ is drawn once per model, seeded with the model's training seed, and kept constant throughout training. Because a permutation preserves the multiset $\{T_m\}_m$, LMR models see exactly the same distribution of horizons as LM models, with the same mean, variance and range, and therefore the same number of rollout steps per epoch. The only property removed is the correspondence between a sample's FTLE $\Lambda_m$ and its assigned horizon. Consequently, if LM models outperform LMR models, the improvement can be attributed to the FTLE-informed assignment of horizons. If the two perform comparably, the benefit of LM comes mainly from training on a mixture of rollout lengths.
 
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figs/horizon_schematic_lm.pdf}
+    \caption{Schematic of the horizon assignment in LM and LMR (illustrative FTLE signal). Top: forward FTLE $\Lambda_m$ along the training trajectory with its training mean $\mu_{\Lambda}$ (dashed). Middle: LM horizons $T_m \in \{T_{\mathrm{base}} - 1, T_{\mathrm{base}}, T_{\mathrm{base}} + 1\}$; states with a large FTLE get shorter rollouts. Bottom: LMR horizons $\tilde T_m$, the same horizons randomly permuted across samples, which keeps their distribution but removes the link to $\Lambda_m$. In both methods, the horizons are fixed before training and do not change over epochs.}
+    \label{fig:horizon-schematic-lm}
+\end{figure}
+
 \subsection{FTLE-Weighted Loss}
 \label{sec:wl}
 
@@ -395,6 +422,14 @@ LM uses the local FTLE to decide \emph{how far} each sample is rolled out. The \
 The idea is that, after $j$ steps, a sample whose initial state has a large FTLE has already used up more of its predictability than a sample in a stable region. For every sample and step, WL therefore estimates how many Lyapunov times have elapsed, i.e., the FTLE of the initial state times the elapsed time $j\,\Delta t$. Steps within the predictable range keep full weight; beyond it, the weight decreases smoothly towards a small minimum, so late steps never drop out of the loss completely. In addition, the one-step error is always included with a fixed weight, which anchors the model to accurate local dynamics.
 
 As a result, samples from stable regions are trained on the whole rollout, while samples from unstable regions are trained mainly on their first few steps. The exact formulation and parameter values are given in Appendix~\ref{app:weighted-loss}.
+Figure~\ref{fig:horizon-schematic-wl} shows the resulting weights.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figs/horizon_schematic_wl.pdf}
+    \caption{Step weights of the FTLE-weighted loss, computed with the parameters of Appendix~\ref{app:weighted-loss} for a rollout of $T_{\mathrm{base}} = 5$ steps at $\Delta t = 0.08$ (illustrative FTLE values). (a)~Unnormalized weights per rollout step for samples with different FTLE $\Lambda_m$: the weights of stable samples stay close to one, those of unstable samples drop to the floor after a few steps. (b)~Normalized weights as a function of $\Lambda_m$ and step $j$; the dashed line marks $\Lambda_m\, j\, \Delta t = \kappa$, beyond which a step has used up its predictability budget. The one-step anchor term is not included.}
+    \label{fig:horizon-schematic-wl}
+\end{figure}
 
 \subsection{Error-Truncated Horizon}
 \label{sec:et}
@@ -413,6 +448,14 @@ t^*_m = \min\left( \{ j : e_m(j) > \theta \} \cup \{ T_{\max} \} \right),
 and its loss is the MSE averaged over steps $1, \dots, t^*_m$ (the step that exceeds the tolerance is included). The batch loss is the mean over samples. The truncation decision is computed from detached errors, so no gradient flows through $t^*_m$, and the rollout of a batch stops as soon as every sample in it has been truncated.
 
 Unlike LM, the horizon of a sample is not fixed before training. Early in training, the forecast errors are large and most rollouts are truncated after a few steps; as the model improves, its errors stay below $\theta$ for longer and the training horizons grow. ET therefore contains an implicit curriculum that is driven by the model's own accuracy instead of a schedule. We report the mean training horizon $\bar t^*$ of the final epoch.
+This mechanism is illustrated in Figure~\ref{fig:horizon-schematic-et}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figs/horizon_schematic_et.pdf}
+    \caption{Schematic of error truncation (illustrative error curves, $\theta = 0.7$). (a)~Forecast error $e_m(j)$ of one sample at three points in training: the rollout is truncated at the first step above the tolerance $\theta$ (markers: steps included in the loss), so $t^*_m$ grows as the one-step error of the model decreases. (b)~Distribution of the per-sample horizon $t^*_m$ over epochs (line: mean $\bar t^*$; band: 10--90\% of samples); the dotted lines mark the epochs shown in~(a).}
+    \label{fig:horizon-schematic-et}
+\end{figure}
 
 \paragraph{Choosing the tolerance from the finite-size Lyapunov exponent.}
 The tolerance is an error size, not a number of steps. To derive it from the dynamics of the system, we use the \emph{finite-size Lyapunov exponent} (FSLE) \cite{aurell_predictability_1997}, which measures the growth rate of a perturbation as a function of its size. For a perturbation of size $\delta$, let $t(\delta)$ be the time at which it first exceeds $\delta$. For thresholds $\delta_{n+1} = r\,\delta_n$,
