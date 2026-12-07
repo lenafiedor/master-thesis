@@ -298,7 +298,7 @@ The adaptive methods described in the following subsections differ mainly in how
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\textwidth]{figs/horizon_schematic_overview.pdf}
-    \caption{Schematic evolution of the training horizon in the adaptive methods (illustrative curves, not measured). (a)~LS increases $T$ by one every 20 epochs up to $T_{\max}$ (dashed). (b)~VS runs a curriculum, caches one candidate per horizon (circles), restores the best one (filled) and trains at its horizon $T^*$ for the remaining epochs (orange). (c)~LM and LMR assign every sample a horizon in $[T_{\mathrm{base}} - 1, T_{\mathrm{base}} + 1]$ (band) before training. (d)~WL rolls out all samples for $T_{\mathrm{base}}$ steps, but later rollout steps receive smaller loss weights (shading: mean weight of step $j$ over the samples, darker is larger). (e)~In ET, the per-sample horizon $t^*_m$ grows as the forecast error of the model decreases (line: mean $\bar t^*$; band: 10--90\% of samples).}
+    \caption{Schematic evolution of the training horizon in the adaptive methods (illustrative curves, not measured). (a)~LS increases $T$ by one every 20 epochs up to $T_{\max}$ (dashed). (b)~VS runs a curriculum, caches one candidate per horizon (circles), restores the best one (filled) and trains at its horizon $T^*$ for the remaining epochs (orange). (c)~LM and LMR assign every sample a horizon in $[T_{\mathrm{base}} - 1, T_{\mathrm{base}} + 1]$ (band) before training. (d)~WL rolls out all samples for $T_{\mathrm{base}}$ steps, but later rollout steps receive smaller loss weights (shading: mean weight of step $j$ over the samples, darker is larger). (e)~In ET, the per-sample horizon $t^*_m$ grows as the forecast error of the model decreases (line: mean $\bar t^*$; band: 10-90\% of samples).}
     \label{fig:horizon-schematic-overview}
 \end{figure}
 
@@ -453,7 +453,7 @@ This mechanism is illustrated in Figure~\ref{fig:horizon-schematic-et}.
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\textwidth]{figs/horizon_schematic_et.pdf}
-    \caption{Schematic of error truncation (illustrative error curves, $\theta = 0.7$). (a)~Forecast error $e_m(j)$ of one sample at three points in training: the rollout is truncated at the first step above the tolerance $\theta$ (markers: steps included in the loss), so $t^*_m$ grows as the one-step error of the model decreases. (b)~Distribution of the per-sample horizon $t^*_m$ over epochs (line: mean $\bar t^*$; band: 10--90\% of samples); the dotted lines mark the epochs shown in~(a).}
+    \caption{Schematic of error truncation (illustrative error curves, $\theta = 0.7$). (a)~Forecast error $e_m(j)$ of one sample at three points in training: the rollout is truncated at the first step above the tolerance $\theta$ (markers: steps included in the loss), so $t^*_m$ grows as the one-step error of the model decreases. (b)~Distribution of the per-sample horizon $t^*_m$ over epochs (line: mean $\bar t^*$; band: 10-90\% of samples); the dotted lines mark the epochs shown in~(a).}
     \label{fig:horizon-schematic-et}
 \end{figure}
 
