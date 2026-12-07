@@ -1,6 +1,6 @@
 \begin{table}[htbp]
   \centering
-  \caption{Sensitivity of ET to the tolerance $\theta$ (200 epochs, $T_{\max} = 10$). Relative difference of the pooled error (median MSE over seeds and $T_{\mathrm{val}} = 1, \dots, 10$) to the best 200-epoch fixed-horizon model $T^*_{\mathrm{all}}$ (negative: ET is better); $^{*}$: 95\% seed-bootstrap interval excludes zero. Boxed: 20 seeds, 5 otherwise; bold: best tolerance per column; --: not run. Last rows: tolerance used by ET (FSLE knee or fallback) and mean training horizon $\bar t^*$ in the final epoch at the best tolerance (median over seeds).}
+  \caption{Sensitivity of ET to the tolerance $\theta$ (200 epochs, $T_{\max} = 10$). Relative difference of the pooled error (median MSE over seeds and $T_{\mathrm{val}} = 1, \dots, 10$) to the best 200-epoch fixed-horizon model $T^*_{\mathrm{all}}$ (negative: ET is better); $^{*}$: 95\% seed-bootstrap interval excludes zero. Boxed: 20 seeds, 5 otherwise; bold: best tolerance per column. Last rows: tolerance used by ET (FSLE knee or fallback) and mean training horizon $\bar t^*$ in the final epoch at the best tolerance (median over seeds).}
   \label{tab:et-tolerance}
   \small
   \setlength{\tabcolsep}{3pt}
@@ -11,16 +11,16 @@
     $\theta$ & $T^*_{\mathrm{all}} = 4$ & $T^*_{\mathrm{all}} = 10$ & $T^*_{\mathrm{all}} = 10$ & $T^*_{\mathrm{all}} = 8$ & $T^*_{\mathrm{all}} = 6$ & $T^*_{\mathrm{all}} = 6$ \\
     \midrule
     0.02--0.03 & $+131\%^{*}$ & $+46\%^{*}$ & $+1823\%^{*}$ & $+1044\%^{*}$ & $+217\%^{*}$ & $+167\%^{*}$ \\
-    0.05 & -- & $+27\%^{*}$ & $+495\%^{*}$ & -- & -- & -- \\
+    0.05 & $+131\%^{*}$ & $+27\%^{*}$ & $+495\%^{*}$ & $+454\%^{*}$ & $+140\%^{*}$ & $+277\%^{*}$ \\
     0.1 & $+131\%^{*}$ & $+12\%^{*}$ & $+236\%^{*}$ & $+83\%^{*}$ & $+34\%^{*}$ & $+48\%$ \\
-    0.3 & $+115\%^{*}$ & $\mathbf{-21\%}^{*}$ & $+20\%^{*}$ & \fbox{$\mathbf{-7\%}$} & $\mathbf{-4\%}$ & $\mathbf{+9\%}$ \\
-    0.5 & $+3\%$ & -- & -- & -- & $+12\%$ & $+21\%$ \\
-    0.7 & \fbox{$\mathbf{-11\%}^{*}$} & \fbox{$-14\%^{*}$} & \fbox{$\mathbf{-10\%}^{*}$} & \fbox{$+2\%$} & \fbox{$+40\%^{*}$} & \fbox{$+56\%^{*}$} \\
-    0.88 & \fbox{$-2\%$} & -- & -- & -- & -- & -- \\
-    1.0 & \fbox{$+15\%^{*}$} & -- & -- & $+20\%^{*}$ & $+53\%^{*}$ & $+67\%^{*}$ \\
+    0.3 & $+115\%^{*}$ & $-21\%^{*}$ & $+20\%^{*}$ & \fbox{$\mathbf{-7\%}$} & $\mathbf{-4\%}$ & $\mathbf{+9\%}$ \\
+    0.5 & $+2\%$ & $\mathbf{-24\%}^{*}$ & $-1\%$ & $+6\%$ & $+12\%$ & $+21\%$ \\
+    0.7 & \fbox{$\mathbf{-11\%}^{*}$} & \fbox{$-13\%^{*}$} & \fbox{$-10\%^{*}$} & \fbox{$+2\%$} & \fbox{$+40\%^{*}$} & \fbox{$+56\%^{*}$} \\
+    0.88 & \fbox{$-2\%$} & $-16\%^{*}$ & $\mathbf{-12\%}^{*}$ & $+5\%$ & $+39\%^{*}$ & $+137\%^{*}$ \\
+    1.0 & \fbox{$+15\%^{*}$} & $-8\%^{*}$ & $-9\%^{*}$ & $+20\%^{*}$ & $+53\%^{*}$ & $+67\%^{*}$ \\
     \midrule
     ET tolerance & 0.88 (knee) & 0.7 & 0.7 & 0.7 & 0.7 & 0.7 \\
-    $\bar t^*$ at best $\theta$ & 8.0 & 9.7 & 10.0 & 9.8 & 9.7 & 9.5 \\
+    $\bar t^*$ at best $\theta$ & 8.0 & 9.9 & 10.0 & 9.8 & 9.6 & 9.5 \\
     \bottomrule
   \end{tabular*}
 \end{table}
