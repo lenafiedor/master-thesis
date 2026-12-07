@@ -188,7 +188,7 @@ LLEs are \emph{backward-looking}: the LLE at $\mathbf{x}_m$ describes how a pert
 \begin{equation} \label{eq:ftle}
     \Lambda_W(\mathbf{x}_m) = \frac{1}{W \Delta t} \ln \sigma_{\max}\bigl(M_W(\mathbf{x}_m)\bigr),
 \end{equation}
-where $M_W(\mathbf{x}_m)$ is the tangent map of the flow over the time $W \Delta t$ and $\sigma_{\max}$ is its largest singular value. As $W \to \infty$, $\Lambda_W$ converges to the maximal Lyapunov exponent $\lambda_{\max}$ for almost every initial condition; it therefore interpolates between a purely local and a purely global description of predictability.
+where $M_W(\mathbf{x}_m)$ is the tangent map of the flow over the time $W \Delta t$ and $\sigma_{\max}$ is its largest singular value. As $W \to \infty$, $\Lambda_W$ converges to the maximal Lyapunov exponent $\lambda_{\max}$ for almost every initial condition; it therefore interpolates between a purely local and a purely global description of predictability. The FTLEs along the Lorenz-63 attractor are shown in Figure~\ref{fig:lorenz-ftle-horizon} (Section~\ref{sec:lm}).
 
 \begin{figure}[htbp]
     \centering
@@ -386,6 +386,15 @@ Interpretation:
 \end{itemize}
 
 This mapping is illustrated in Figure~\ref{fig:horizon-schematic-lm}.
+
+Figure~\ref{fig:lorenz-ftle-horizon} shows the FTLEs and horizons that this mapping actually assigns on the Lorenz-63 training trajectory at $\Delta t = 0.08$, where $T_{\mathrm{base}} = 6$ and $T_m \in \{5, 6, 7\}$ (27\%, 35\% and 38\% of the samples). The FTLE is largest on the central part of the attractor, where the trajectory descends between the two wings towards the saddle at the origin, and where it is decided on which wing it continues. Nearby states can end up on different wings, so these states receive the shortest horizon. The outer loops around $C_{\pm}$ are nearly neutral over the window and receive the longest horizon. The largest LLEs (Figure~\ref{fig:lorenz-lle-heatmap}) lie further along the flow, at the bottom of the wings: the FTLE of a state is determined by the expansion the trajectory will undergo during the next $W$ steps, which it reaches about three steps later. Consequently, the FTLE and the LLE at the same state are almost uncorrelated (Spearman $\rho = -0.17$), but the FTLE correlates with the LLE averaged over the same window ($\rho = 0.61$). States at the bottom of the wings have a large LLE but a small FTLE, since the expansion there is followed by contraction as the trajectory climbs the wing, and the perturbation grows only little over the full window.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figs/lorenz_ftle_horizon_heatmap.pdf}
+    \caption{Lorenz-63 training trajectory at $\Delta t = 0.08$ (6\,250 consecutive states, 500 time units) colored by the leading local Lyapunov exponent $\lambda^{\mathrm{loc}}_1$ (left; as in Figure~\ref{fig:lorenz-lle-heatmap}, but at the model timestep), the forward FTLE $\Lambda_m$ over $W = T_{\mathrm{base}} = 6$ steps (middle), and the horizon $T_m$ assigned by LM with spread $v = 1$ (right; darker: longer). States with a large FTLE receive the shortest horizon.}
+    \label{fig:lorenz-ftle-horizon}
+\end{figure}
 
 Each sample is rolled out auto-regressively for its own horizon $T_m$, and its loss is the MSE averaged over these $T_m$ steps.
 
