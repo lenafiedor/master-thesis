@@ -40,6 +40,28 @@ Overall, the results suggest that deriving the training horizon, or the error at
 \tableofcontents
 \newpage
 
+\section*{Abbreviations}
+\begin{tabular}{ll}
+    ET & Error-truncated horizon \\
+    FSLE & Finite-size Lyapunov exponent \\
+    FTLE & Finite-time Lyapunov exponent \\
+    LLE & Local Lyapunov exponent \\
+    LM & Lyapunov-mean horizon \\
+    LMI, LMIR & Inverted Lyapunov-mean mapping and its randomized control \\
+    LMR & Randomized Lyapunov-mean control \\
+    LS & Linear horizon scheduler \\
+    MLE & Maximal Lyapunov exponent \\
+    MLP & Multi-layer perceptron \\
+    MSE & Mean squared error \\
+    NRMSE & Normalized root mean squared error \\
+    RK4 & Classical fourth-order Runge-Kutta method \\
+    SMAPE & Symmetric mean absolute percentage error \\
+    VPT & Valid prediction time \\
+    VS & Validation-guided horizon search \\
+    WL & FTLE-weighted loss \\
+\end{tabular}
+\newpage
+
 \section{Introduction}
 
 \subsection{Motivation}
@@ -50,23 +72,27 @@ The difficulty of the prediction task strongly depends on the rollout length. Sh
 
 In practice, the training horizon is usually chosen by grid search: a number of fixed-horizon models are trained and cross-validated, and the one with the lowest error over a set of evaluation horizons $T_{\mathrm{val}}$ is selected. To our knowledge, there is no principled way to determine this optimum from the intrinsic properties of the system rather than empirically. We address this gap by relating the training horizon to the maximal Lyapunov exponent of the system and, at a finer scale, to its local predictability.
 
-\subsection{Problem Statement}
+\subsection{Problem Statement and Research Questions}
 
 We identify two limitations of training with a single, fixed horizon.
 
 \paragraph{Choosing the horizon without a grid search.}
-The optimal training horizon $T^*$ is not a property of the system alone. It depends on the rate of error growth in the system, on modeling choices such as the sampling timestep and the model capacity, and on the task: the available computational budget and the evaluation horizons $T_{\mathrm{val}}$ over which the model is expected to forecast. Changing any of these can shift $T^*$ (Section~\ref{sec:budget-based}), so a horizon selected for one setup does not transfer to another, and the search has to be repeated. Each search trains one model per candidate horizon, so its cost grows linearly with the size of the grid, while only one of the trained models is used in the end. We therefore ask whether (i) a suitable horizon can be predicted from intrinsic properties of the system, namely its maximal Lyapunov exponent expressed in units of the timestep, and (ii) a single adaptive model, trained at the cost of one run, can approach the best fixed-horizon model found by grid search.
+The optimal training horizon $T^*$ is not a property of the system alone. It depends on the rate of error growth in the system, on modeling choices such as the sampling timestep and the model capacity, and on the task: the available computational budget and the evaluation horizons $T_{\mathrm{val}}$ over which the model is expected to forecast. Changing any of these can shift $T^*$ (Section~\ref{sec:results-fixed}), so a horizon selected for one setup does not transfer to another, and the search has to be repeated. Each search trains one model per candidate horizon, so its cost grows linearly with the size of the grid, while only one of the trained models is used in the end. We therefore ask whether (i) a suitable horizon can be predicted from intrinsic properties of the system, namely its maximal Lyapunov exponent expressed in units of the timestep, and (ii) a single adaptive model, trained at the cost of one run, can approach the best fixed-horizon model found by grid search.
 
 \paragraph{Local instability.}
 Even a well-chosen global horizon assumes that the same horizon is appropriate throughout the trajectory. This assumption is restrictive for chaotic systems, where the local rate of divergence of nearby trajectories, as measured by finite-time Lyapunov exponents (FTLEs), can vary substantially over the state space. Some regions remain predictable over relatively long horizons, while in others errors grow rapidly and the forecast becomes unreliable much sooner. A global horizon is therefore too long in the former, forcing the model to fit essentially unpredictable targets, and too short in the latter, under-using the available predictability. We therefore also ask whether assigning horizons per sample, based on local FTLEs, provides a better training signal than a single global horizon.
 
-\subsection{Related Work}
+\paragraph{Model error instead of system instability.}
+Both questions above derive the horizon from the true system, before any model is trained. The error that accumulates during a training rollout, however, is the error of the model: it is finite, it changes as training progresses, and it need not follow the infinitesimal growth rates described by Lyapunov exponents. We therefore also ask whether the rollout of each sample can be truncated once the model's own forecast error stops carrying an informative training signal, with the error tolerance derived from the finite-size Lyapunov exponent of the system.
 
-Several lines of work suggest that temporal horizons need not be treated as fixed hyperparameters. In the forecasting of chaotic systems, Zhuang et al.\ propose Horizon Forcing, a training regime that first trains a one-step model with teacher forcing and then incrementally extends the training horizon in fixed increments up to a predetermined value, combined with a recurrent architecture that traces the trajectories of prediction errors through phase space and a loss that penalizes errors growing large at the horizon \cite{zhuang_horizon_2025}. Mikhaeil et al.\ prove that the loss gradients of recurrent models diverge when the learned dynamics are chaotic, and propose sparse teacher forcing with a fixed interval derived from the maximal Lyapunov exponent \cite{mikhaeil_difficulty_2022}. Aceituno et al.\ show that the roughness of the loss landscape grows exponentially with the training horizon \cite{aceituno_temporal_2025}. In all three cases, the horizon is a single global quantity, either fixed by hand, searched over, or derived from the maximal Lyapunov exponent, and is shared by all training samples.
-
-Outside chaotic dynamics, adaptive horizons have been studied for general time series forecasting. Pan et al.\ propose LeapTS, which dynamically selects the temporal scale and the advancement length used to generate different parts of a forecast, and show that learned, context-dependent scheduling outperforms both fixed and randomly generated schedules \cite{pan_leapts_2026}. However, LeapTS retains a predetermined total forecast horizon and adapts only the internal sequence of steps used to cover it. Varied-horizon models such as ElasTST generate forecasts for different externally specified output lengths, rather than determining which horizon is appropriate for a particular state \cite{zhang_elastst_2024}. In model-based reinforcement learning, the rollout length has been adapted according to model accuracy and the remaining interaction budget \cite{bhatia_adaptive_2022}, and, closest to our setting, according to the local uncertainty of the model, so that rollouts are truncated earlier in regions where the model is less reliable \cite{frauenknecht_trust_2024}.
-
-Finally, local Lyapunov exponents are known to indicate where forecast errors grow fastest, and it has been suggested that this information could be used to adjust forecasting infrastructure on the fly \cite{ayers_supervised_2023}. To our knowledge, however, no prior work uses local measures of predictability, such as finite-time Lyapunov exponents, to assign the \emph{training} horizon per sample, nor compares such state-dependent horizons with global horizons under an equal computational budget. This is the gap addressed in this thesis.
+\paragraph{Research questions.}
+The thesis addresses the following research questions.
+\begin{itemize}
+    \item[\textbf{RQ1}] Can the training horizon be set from the maximal Lyapunov exponent of the system, such that a single model trained with the compute of a grid search matches or outperforms the best fixed-horizon model of that search?
+    \item[\textbf{RQ2}] Does assigning the horizon per sample according to the local finite-time Lyapunov exponent improve on a single global horizon?
+    \item[\textbf{RQ3}] Does truncating each rollout once the model's own forecast error exceeds a tolerance derived from the finite-size Lyapunov exponent improve on fixed-horizon training?
+    \item[\textbf{RQ4}] Do these methods transfer to measured data, where the Lyapunov quantities have to be estimated from a single recorded trajectory?
+\end{itemize}
 
 \subsection{Contributions}
 
@@ -81,9 +107,14 @@ We study how the training horizon of neural forecasting models for chaotic syste
     \item \textbf{Real-world data.} We transfer all methods to a measured signal, the Santa Fe laser, by estimating the local instability and the finite-size Lyapunov exponent from neighbouring states of the recording, and charging this estimation to the budget. Under an equal budget, every adaptive method beats the best model of the grid search once the budget covers horizons of five or more steps, and all except the FTLE-weighted loss already from three steps.
 \end{enumerate}
 
+\subsection{Thesis Outline}
+
+Section~\ref{sec:background} introduces chaotic dynamical systems, the Lyapunov exponents used throughout the thesis and auto-regressive neural forecasting. Section~\ref{sec:related-work} reviews related work on training horizons. Section~\ref{sec:framework} describes the experimental framework: horizon selection as a budget-constrained problem, the benchmark systems and data, the model, the fixed-horizon baseline, the training regimes and the evaluation. Section~\ref{sec:methods} presents the adaptive methods, and Section~\ref{sec:results} reports their results on the simulated systems. Section~\ref{sec:real-world} transfers the methods to the measured Santa Fe laser data. Section~\ref{sec:discussion} discusses the findings and their limitations, and Section~\ref{sec:conclusion} answers the research questions and outlines future work.
+
 \newpage
 
 \section{Background}
+\label{sec:background}
 
 \subsection{Dynamical Systems and Chaotic Behavior}
 
@@ -108,43 +139,42 @@ One clarification that must be provided concerns the concept of time in the simu
 
 The relationship between these terms gives $\tau = \Delta t \cdot T$.
 
-\subsection{Benchmark Dynamical Systems}
-\label{sec:dynamical-systems}
+Table~\ref{tab:notation} summarizes the main notation used in the thesis.
 
-As benchmarks, we selected three chaotic systems: the three-dimensional Rössler and Lorenz-63 attractors and the ten-dimensional Lorenz-96 system. Their dynamics have been extensively studied, allowing us to draw on previous work to obtain reliable ground-truth reference values \cite{ayers_supervised_2023}.
-
-\paragraph{Rössler system.}
-The Rössler system was designed as a comparatively simple continuous-time model of chaos and is governed by
-
-\begin{equation}
-    \dot{x}=-y-z, \qquad
-    \dot{y}=x+ay, \qquad
-    \dot{z}=b+z(x-c),
-\end{equation}
-for which we use the chaotic parameter configuration $a=0.37$, $b=0.2$, and $c=5.7$ \cite{rossler_equation_1976}. Compared with the frequently used $a=0.2$, the larger value of $a$ gives a more strongly chaotic attractor with a larger maximal Lyapunov exponent.
-
-\paragraph{Lorenz-63 system.}
-The Lorenz-63 system, originally introduced as a simplified model of atmospheric convection, is defined as
-
-\begin{equation}
-    \dot{x}=\sigma(y-x), \qquad
-    \dot{y}=x(\rho-z)-y, \qquad
-    \dot{z}=xy-\beta z,
-\end{equation}
-with the standard parameter values $\sigma=10$, $\rho=28$, and $\beta=8/3$ \cite{lorenz_deterministic_1963}.
-
-\paragraph{Lorenz-96 system.}
-The Lorenz-96 system is defined as follows. For $i = 1, \dots, d$:
-
-\begin{equation}
-    \dot{x}_i = (x_{i+1} - x_{i-2})x_{i-1} - x_i + F,
-\end{equation}
-with periodic boundary conditions $x_{-1} = x_{d-1}$, $x_0 = x_d$, $x_{d+1} = x_1$ and $d \geq 4$. We set the parameters of the system to $d = 10$ and $F = 8$ (the forcing constant).
-
-\paragraph{Numerical integration.}
-The system trajectories were obtained by numerically integrating the governing differential equations using the classical fourth-order Runge-Kutta method (RK4) with a fixed integration step $\delta t = 0.01$. The trajectory is then sampled every $\Delta t / \delta t$ integration steps, so that consecutive samples are one model timestep $\Delta t$ apart.
+\begin{table}[htbp]
+  \centering
+  \caption{Main notation.}
+  \label{tab:notation}
+  \small
+  \begin{tabular}{ll}
+    \toprule
+    Symbol & Meaning \\
+    \midrule
+    $\mathbf{x}_m$ & state at step $m$ of a trajectory; initial state of sample $m$ \\
+    $d$ & dimension of the system \\
+    $\delta t$ & integration step of RK4 ($0.01$) \\
+    $\Delta t$ & model timestep \\
+    $\tau = \Delta t \cdot T$ & physical time spanned by a rollout of $T$ steps \\
+    $T$ & training horizon (number of model steps) \\
+    $T_{\mathrm{val}}$ & validation horizon \\
+    $T_{\max}$ & largest training horizon ($10$ unless stated otherwise) \\
+    $T^*$, $T^*_{\mathrm{all}}$ & best fixed horizon of the grid search; for the pooled error \\
+    $T_{\mathrm{base}}$ & Lyapunov-based base horizon of LM and WL \\
+    $T_m$, $t^*_m$ & per-sample training horizon of LM and of ET \\
+    $\lambda_{\max}$, $\hat\lambda_{\max}$ & maximal Lyapunov exponent and its estimate \\
+    $\lambda^{\mathrm{loc}}_i$ & local Lyapunov exponents \\
+    $\Lambda_W$, $\Lambda_m$ & finite-time Lyapunov exponent over $W$ steps; of sample $m$ \\
+    $\lambda(\delta)$ & finite-size Lyapunov exponent at perturbation size $\delta$ \\
+    $\gamma$ & Lyapunov fraction \\
+    $\theta$ & error tolerance of ET \\
+    $B$ & compute budget in rollout steps \\
+    $N$ & number of states in the training split \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \subsection{Global and Local Lyapunov Exponents}
+\label{sec:lyapunov}
 
 \paragraph{Global Lyapunov exponents.}
 Chaotic systems exhibit behaviors that become unpredictable with time. To estimate the degree to which making such predictions is reliable, we use the Lyapunov exponents as a metric. By definition, they characterize the average exponential rate at which infinitesimally close trajectories diverge or converge along different directions of phase space:
@@ -190,7 +220,7 @@ LLEs are \emph{backward-looking}: the LLE at $\mathbf{x}_m$ describes how a pert
 \begin{equation} \label{eq:ftle}
     \Lambda_W(\mathbf{x}_m) = \frac{1}{W \Delta t} \ln \sigma_{\max}\bigl(M_W(\mathbf{x}_m)\bigr),
 \end{equation}
-where $M_W(\mathbf{x}_m)$ is the tangent map of the flow over the time $W \Delta t$ and $\sigma_{\max}$ is its largest singular value. As $W \to \infty$, $\Lambda_W$ converges to the maximal Lyapunov exponent $\lambda_{\max}$ for almost every initial condition; it therefore interpolates between a purely local and a purely global description of predictability.
+where $M_W(\mathbf{x}_m)$ is the tangent map of the flow over the time $W \Delta t$ and $\sigma_{\max}$ is its largest singular value. As $W \to \infty$, $\Lambda_W$ converges to the maximal Lyapunov exponent $\lambda_{\max}$ for almost every initial condition; it therefore interpolates between a purely local and a purely global description of predictability. Its relation to the LLE on the Lorenz-63 attractor is illustrated in Section~\ref{sec:lm} (Figure~\ref{fig:lorenz-ftle-horizon}).
 
 \begin{figure}[htbp]
     \centering
@@ -206,88 +236,118 @@ where $M_W(\mathbf{x}_m)$ is the tangent map of the flow over the time $W \Delta
     \label{fig:lorenz-lle-histogram}
 \end{figure}
 
-Figure~\ref{fig:lorenz-ftle-horizon} compares the leading LLE with the FTLE over $W = 6$ steps of $\Delta t = 0.08$ along the same stretch of a Lorenz-63 trajectory. The FTLE is largest on the central part of the attractor, where the trajectory descends between the two wings towards the saddle at the origin and it is decided on which wing it continues: nearby states can end up on different wings. The largest LLEs lie further along the flow, at the bottom of the wings. The FTLE of a state is determined by the expansion the trajectory undergoes during the next $W$ steps, which it reaches about three steps later. Consequently, the FTLE and the LLE at the same state are almost uncorrelated (Spearman $r_s = -0.17$), whereas the FTLE correlates with the LLE averaged over the same window ($r_s = 0.61$). States at the bottom of the wings have a large LLE but a small FTLE, since the expansion there is followed by contraction as the trajectory climbs the wing, and a perturbation grows only little over the full window. On the outer loops of the wings, the FTLE is small.
+\subsection{Finite-Size Lyapunov Exponent}
+\label{sec:fsle}
 
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=\textwidth]{figs/lorenz_ftle_horizon_heatmap.pdf}
-    \caption{Lorenz-63 training trajectory at $\Delta t = 0.08$ (6\,250 consecutive states, 500 time units) colored by the leading local Lyapunov exponent $\lambda^{\mathrm{loc}}_1$ (left; as in Figure~\ref{fig:lorenz-lle-heatmap}, but at the model timestep), the forward FTLE $\Lambda_m$ over $W = 6$ steps (middle), and the training horizon $T_m$ that the Lyapunov-mean method assigns to each state (right; Section~\ref{sec:lm}; darker: longer). States with a large FTLE receive the shortest horizon.}
-    \label{fig:lorenz-ftle-horizon}
-\end{figure}
+Lyapunov exponents describe the growth of infinitesimal perturbations. Forecast errors, in contrast, are finite, and their growth slows down once they approach the size of the attractor. The \emph{finite-size Lyapunov exponent} (FSLE) \cite{aurell_predictability_1997} measures the growth rate of a perturbation as a function of its size. For a perturbation of size $\delta$, let $t(\delta)$ be the time at which it first exceeds $\delta$. For thresholds $\delta_{n+1} = q\,\delta_n$,
+\[
+\lambda(\delta_n) = \frac{\ln q}{\left\langle t(\delta_{n+1}) - t(\delta_n) \right\rangle},
+\]
+where the average is taken over an ensemble of initial states on the attractor. For small $\delta$, $\lambda(\delta)$ equals the maximal Lyapunov exponent; as the perturbation approaches the size of the attractor, its growth slows down and $\lambda(\delta)$ falls to zero. In normalized coordinates, two independent states on the attractor have an RMSE of about $\sqrt{2}$, which is the saturation value of the error.
 
-\subsection{Neural Networks for Dynamical Systems}
+\subsection{Auto-Regressive Neural Forecasting}
+\label{sec:bg-forecasting}
+
+A neural forecasting model $g_\phi$ approximates the map that advances the state by one model timestep, $\hat{\mathbf{x}}_{m+1} = g_\phi(\mathbf{x}_m)$. Multi-step forecasts are obtained auto-regressively, by feeding each prediction back as the next input, $\hat{\mathbf{x}}_{m+j+1} = g_\phi(\hat{\mathbf{x}}_{m+j})$. When the model is trained with a horizon $T$, its loss compares the first $T$ steps of such a rollout with the true trajectory, so that the gradient also accounts for how the errors of the model compound along the rollout.
+
+Existing work on dynamical system forecasting focuses mainly on training with single-step predictions. Following the existing literature on temporal horizons \cite{aceituno_temporal_2025} and as shown in later results, we argue that it is not an optimal choice and should be replaced with longer forecasts. However, when training models of chaotic systems with too long a prediction horizon, the number of local minima in the loss landscape, called \emph{loss roughness}, grows exponentially with $T$ \cite{aceituno_temporal_2025}, making the problem computationally demanding.
+
+\newpage
+
+\section{Related Work}
+\label{sec:related-work}
+
+\subsection{Training Horizons for Chaotic Systems}
+
+Several lines of work suggest that temporal horizons need not be treated as fixed hyperparameters. In the forecasting of chaotic systems, Zhuang et al.\ propose Horizon Forcing, a training regime that first trains a one-step model with teacher forcing and then incrementally extends the training horizon in fixed increments up to a predetermined value, combined with a recurrent architecture that traces the trajectories of prediction errors through phase space and a loss that penalizes errors growing large at the horizon \cite{zhuang_horizon_2025}. Mikhaeil et al.\ prove that the loss gradients of recurrent models diverge when the learned dynamics are chaotic, and propose sparse teacher forcing with a fixed interval derived from the maximal Lyapunov exponent \cite{mikhaeil_difficulty_2022}. Aceituno et al.\ show that the roughness of the loss landscape grows exponentially with the training horizon \cite{aceituno_temporal_2025}. In all three cases, the horizon is a single global quantity, either fixed by hand, searched over, or derived from the maximal Lyapunov exponent, and is shared by all training samples.
+
+\subsection{Adaptive Horizons Beyond Chaotic Dynamics}
+
+Outside chaotic dynamics, adaptive horizons have been studied for general time series forecasting. Pan et al.\ propose LeapTS, which dynamically selects the temporal scale and the advancement length used to generate different parts of a forecast, and show that learned, context-dependent scheduling outperforms both fixed and randomly generated schedules \cite{pan_leapts_2026}. However, LeapTS retains a predetermined total forecast horizon and adapts only the internal sequence of steps used to cover it. Varied-horizon models such as ElasTST generate forecasts for different externally specified output lengths, rather than determining which horizon is appropriate for a particular state \cite{zhang_elastst_2024}. In model-based reinforcement learning, the rollout length has been adapted according to model accuracy and the remaining interaction budget \cite{bhatia_adaptive_2022}, and, closest to our setting, according to the local uncertainty of the model, so that rollouts are truncated earlier in regions where the model is less reliable \cite{frauenknecht_trust_2024}.
+
+\subsection{Local Predictability and Research Gap}
+
+Finally, local Lyapunov exponents are known to indicate where forecast errors grow fastest, and it has been suggested that this information could be used to adjust forecasting infrastructure on the fly \cite{ayers_supervised_2023}. To our knowledge, however, no prior work uses local measures of predictability, such as finite-time Lyapunov exponents, to assign the \emph{training} horizon per sample, nor compares such state-dependent horizons with global horizons under an equal computational budget. This is the gap addressed in this thesis.
+
+% TODO: add related work on curriculum learning, scheduled sampling and multi-step rollout training (e.g., the pushforward trick), relevant for LS, VS and the implicit curriculum of ET.
+
+\newpage
+
+\section{Experimental Framework}
+\label{sec:framework}
+
+This section fixes the experimental protocol shared by all methods: horizon selection as a budget-constrained problem (Section~\ref{sec:budget-based}), the benchmark systems and data (Section~\ref{sec:dynamical-systems}), the model (Section~\ref{sec:model}), the fixed-horizon baseline (Section~\ref{sec:fixed-horizon}), the two training regimes (Section~\ref{sec:regimes}) and the evaluation (Section~\ref{sec:reporting}).
+
+\subsection{Horizon Selection Under a Compute Budget}
+\label{sec:budget-based}
+
+Since the rollout length shapes what the model learns (Section~\ref{sec:bg-forecasting}), our main objective is to \textbf{form an objective rule that could guide the horizon choice}, without the need to search for it empirically by training and validating models with different horizons.
+
+Related work (Section~\ref{sec:related-work}) either searches the horizon over fixed candidates, extends it on a fixed schedule, or derives a single global value from the maximal Lyapunov exponent. To our knowledge, however, there is no literature discussing what should be the \emph{maximal horizon} $T_{\max}$ considered in training and validation, above which the model always diverges due to the chaotic nature of the approximated system, nor how the horizon should vary between samples. $T_{\max}$ depends on the complexity of the problem: number of learnable parameters, timestep used in the simulation, training time, etc. Furthermore, the choice of $T_{\max}$ influences the choice of the optimal horizon. For example, in a setup where models were trained and cross-validated up to $T_{\max} = 10$, a particular $T^*_a$ is optimal, i.e., its median mean squared error (MSE) pooled across $T_\mathrm{val} \in \{1, \dots, 10\}$ is the lowest. But if the same set of models was cross-validated up to $T_{\max} = 20$, then there could exist another optimum $T^*_b > T^*_a$, because the model trained with $T^*_a$ diverges when validated on $T_\mathrm{val} \in \{11, \dots, 20\}$.
+
+We argue that one does not need to perform a grid search with regard to the prediction horizon on a number of fixed-horizon models, but one could use the same amount of computational resources to train one model with an adaptive technique instead. In this way, the horizon is defined as a function of available resources, and we want to train the best model possible given a finite computation budget as an external constraint.
+
+The optimal horizon depends on the task and the goals of the model, which are given externally. Therefore, we report two evaluation scopes: (1) the one-step error ($T_{\mathrm{val}}=1$), which follows the conventions in the existing literature, and (2) the error pooled over the validation horizons $T_{\mathrm{val}} = 1, \dots, 10$, which measures an averaged multi-step rollout quality.
+It is not our main objective to design a model that will achieve state-of-the-art performance on the benchmark chaotic dynamical systems; rather, given an arbitrary set of assumptions and hyperparameters or a limited amount of computational resources, we want to test whether an adaptive approach can match or outperform fixed-horizon models chosen by a grid search.
+
+\subsection{Benchmark Systems and Data}
+\label{sec:dynamical-systems}
+
+As benchmarks, we selected three chaotic systems: the three-dimensional Rössler and Lorenz-63 attractors and the ten-dimensional Lorenz-96 system. Their dynamics have been extensively studied, allowing us to draw on previous work to obtain reliable ground-truth reference values \cite{ayers_supervised_2023}.
+
+\paragraph{Rössler system.}
+The Rössler system was designed as a comparatively simple continuous-time model of chaos and is governed by
+
+\begin{equation}
+    \dot{x}=-y-z, \qquad
+    \dot{y}=x+ay, \qquad
+    \dot{z}=b+z(x-c),
+\end{equation}
+for which we use the chaotic parameter configuration $a=0.37$, $b=0.2$, and $c=5.7$ \cite{rossler_equation_1976}. Compared with the frequently used $a=0.2$, the larger value of $a$ gives a more strongly chaotic attractor with a larger maximal Lyapunov exponent.
+
+\paragraph{Lorenz-63 system.}
+The Lorenz-63 system, originally introduced as a simplified model of atmospheric convection, is defined as
+
+\begin{equation}
+    \dot{x}=\sigma(y-x), \qquad
+    \dot{y}=x(\rho-z)-y, \qquad
+    \dot{z}=xy-\beta z,
+\end{equation}
+with the standard parameter values $\sigma=10$, $\rho=28$, and $\beta=8/3$ \cite{lorenz_deterministic_1963}.
+
+\paragraph{Lorenz-96 system.}
+The Lorenz-96 system is defined as follows. For $i = 1, \dots, d$:
+
+\begin{equation}
+    \dot{x}_i = (x_{i+1} - x_{i-2})x_{i-1} - x_i + F,
+\end{equation}
+with periodic boundary conditions $x_{-1} = x_{d-1}$, $x_0 = x_d$, $x_{d+1} = x_1$ and $d \geq 4$. We set the parameters of the system to $d = 10$ and $F = 8$ (the forcing constant).
+
+\paragraph{Numerical integration.}
+The system trajectories were obtained by numerically integrating the governing differential equations using the classical fourth-order Runge-Kutta method (RK4) with a fixed integration step $\delta t = 0.01$. The trajectory is then sampled every $\Delta t / \delta t$ integration steps, so that consecutive samples are one model timestep $\Delta t$ apart.
+
+\paragraph{Data.}
+Every simulation starts with a burn-in period of 10 time units, i.e., the initial $\lceil \frac{10.0}{\Delta t} \rceil$ steps are discarded so that the trajectory settles on the attractor.
+
+For each system and timestep, we simulate a single long trajectory of 120\,000 steps (fixed simulation seed). The first 80\% of the trajectory form the training split and the remaining 20\% the validation split; a gap of 10 steps (the largest training and validation horizon) separates the two, so that no rollout target of a training sample lies in the validation split. Every state of a split serves as the initial condition of one sample whose targets are the following $T$ states. We tested with timesteps $\Delta t = 0.05, 0.08, 0.1$ and roll out the simulation up to $T_{\max} = 10$ steps, corresponding to physical times $\tau = 0.50, 0.80, 1.00$, respectively. For a fixed horizon $T$, the training loss is the MSE averaged over the $T$ steps of the auto-regressive rollout.
+
+\subsection{Model and Training}
+\label{sec:model}
 
 In this thesis, the trajectory of a chaotic dynamical system is approximated using a simple artificial neural network. Specifically, we use a multi-layer perceptron (MLP) with three hidden layers of 10 neurons each, ReLU activations and residual connections, for all three systems. For Rössler, we additionally train a reduced MLP with two hidden layers of 5 neurons, which makes the forecasting task harder (see Section~\ref{sec:results-fixed}). Inputs and targets are z-score normalized with the mean and standard deviation of the training split. The dimensionality of the input and output layers was adjusted as required by the dynamical system. All models are trained with Adam (learning rate $3 \cdot 10^{-4}$, weight decay $10^{-2}$) and a batch size of 64. Fixed-horizon models were trained for 20 or 200 epochs, depending on the training regime.
 
 The use of an MLP is motivated by the structure of the forecasting problem. The model approximates a low-dimensional one-step transition map, while the required temporal depth is introduced through repeated auto-regressive application. Since the full state of each system determines its next state, there is no long input context for an attention mechanism to exploit. Moreover, Transformer-based models have been reported to offer no advantage in time series forecasting and are often outperformed by considerably simpler architectures \cite{zeng_are_2022}. The MLP therefore provides a smaller and more direct architecture for studying the effect of the temporal horizon without confounding it with architectural choices.
 
-\subsection{Prediction Horizon as a Design Choice}
-
-Existing work on dynamical system forecasting focuses mainly on training with single-step predictions. Following the existing literature on temporal horizons \cite{aceituno_temporal_2025} and as shown in later results, we argue that it is not an optimal choice and should be replaced with longer forecasts. However, when training models of chaotic systems with too long a prediction horizon, the number of local minima in the loss landscape, called \emph{loss roughness}, grows exponentially with $T$ \cite{aceituno_temporal_2025}, making the problem computationally demanding.
-
-The optimal horizon depends on the task and the goals of the model, which are given externally. Therefore, we report two evaluation scopes: (1) the one-step error ($T_{\mathrm{val}}=1$), which follows the conventions in the existing literature, and (2) the error pooled over the validation horizons $T_{\mathrm{val}} = 1, \dots, 10$, which measures an averaged multi-step rollout quality.
-It is not our main objective to design a model that will achieve state-of-the-art performance on the benchmark chaotic dynamical systems; rather, given an arbitrary set of assumptions and hyperparameters or a limited amount of computational resources, we want to test whether an adaptive approach can match or outperform fixed-horizon models chosen by a grid search.
-
-\subsection{Budget-Based Approach}
-\label{sec:budget-based}
-
-Following the previous arguments about the importance of finding an appropriate rollout length, our main objective is to \textbf{form an objective rule that could guide the horizon choice}, without the need to search for it empirically by training and validating models with different horizons.
-
-Existing work on the temporal aspect of predictions focuses on empirically searching the horizon from a set of fixed candidates \cite{aceituno_temporal_2025} based on cross-validation performance, on incrementally extending the training horizon in stages up to a predetermined value \cite{zhuang_horizon_2025}, or on deriving a single global interval from the maximal Lyapunov exponent \cite{mikhaeil_difficulty_2022}. To our knowledge, there is no literature discussing what should be the \emph{maximal horizon} $T_{\max}$ considered in training and validation, above which the model always diverges due to the chaotic nature of the approximated system, nor how the horizon should vary between samples. $T_{\max}$ depends on the complexity of the problem: number of learnable parameters, timestep used in the simulation, training time, etc. Furthermore, the choice of $T_{\max}$ influences the choice of the optimal horizon. For example, in a setup where models were trained and cross-validated up to $T_{\max} = 10$, a particular $T^*_a$ is optimal, i.e., its median mean squared error (MSE) pooled across $T_\mathrm{val} \in \{1, \dots, 10\}$ is the lowest. But if the same set of models was cross-validated up to $T_{\max} = 20$, then there could exist another optimum $T^*_b > T^*_a$, because the model trained with $T^*_a$ diverges when validated on $T_\mathrm{val} \in \{11, \dots, 20\}$.
-
-We argue that one does not need to perform a grid search with regard to the prediction horizon on a number of fixed-horizon models, but one could use the same amount of computational resources to train one model with an adaptive technique instead. In this way, the horizon is defined as a function of available resources, and we want to train the best model possible given a finite computation budget as an external constraint.
-
-\newpage
-
-\section{Methods}
-
-\subsection{Lyapunov-Based Horizon Idea}
-\label{sec:lm-idea}
-
-Choosing a training horizon requires some prior knowledge about the predictability of the system. To give an idea of what the dynamics can look like, we first derive a hand-crafted horizon bound for the Lorenz-63 attractor from its geometry.
-
-\paragraph{Example: mean lap duration of Lorenz-63.}
-The trajectory of Lorenz-63 spirals around one of the two fixed points \cite{strogatz_nonlinear_1994}:
-\begin{equation}
-    C_{\pm} = \left(\pm\sqrt{\beta(\rho-1)},\, \pm\sqrt{\beta(\rho-1)},\, \rho-1\right)
-\end{equation}
-for a number of laps and then switches to the other wing. We simulate a Lorenz-63 trajectory and detect two events: \emph{wing crossings} and \emph{completed laps} (Figure~\ref{fig:lorenz-laps}). A \emph{wing crossing} is a sign change of $x$. Between two crossings, the trajectory stays on one wing; there, we track the unwrapped angle of $(x, z)$ around the corresponding lobe center and count a \emph{completed lap} every time it advances by $2\pi$.
-
-The two quantities behave very differently. The lap duration is almost constant: over 514 detected laps, its mean is $0.707$ time units with a standard deviation of only $0.056$, and 90\% of the laps take between $0.64$ and $0.81$ time units. The time the trajectory stays on one wing before switching, in contrast, varies widely, from $0.76$ to $8.06$ time units. Whether the trajectory performs another lap or crosses to the other wing is decided when it passes close to the origin, the region in which the leading local Lyapunov exponent is largest (on average $2.46$ for $|x| < 3$, compared with $-0.61$ for $|x| > 10$ on the outer parts of the lobes; see Figure~\ref{fig:lorenz-lle-heatmap}). A rollout longer than one lap therefore always has to predict at least one such decision, and small errors in the prediction can send the forecast to the wrong wing.
-
-The mean lap duration is therefore a reasonable upper bound for the training rollout of Lorenz-63. Expressed in model steps, it corresponds to about 14, 9 and 7 steps at $\Delta t = 0.05, 0.08, 0.1$, and to $0.707 \cdot \lambda_{\max} \approx 0.64$ Lyapunov times. Indeed, the optimal horizons $T^*_{\mathrm{all}}$ of Lorenz-63 (8, 6 and 6 steps after 200 epochs, see Section~\ref{sec:results-fixed}) all lie below this bound.
-
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=\textwidth]{figs/lorenz_laps.pdf}
-    \caption{Lap analysis of the Lorenz-63 attractor ($\Delta t = 0.01$, 50\,000 steps). Left and center: the attractor and the $x$ coordinate over a window of 12 time units, with the wing crossings ($x = 0$, orange) and the completed laps around the lobe centers (blue) marked. Right: distribution of the lap duration over the whole trajectory (red line: mean).}
-    \label{fig:lorenz-laps}
-\end{figure}
-
-\paragraph{From a hand-crafted to a generic rule.}
-The analysis above relies on the specific geometry of Lorenz-63: it requires knowing the lobe centers and that wing switches are the source of unpredictability. It does not transfer to systems without such a simple structure, e.g., the ten-dimensional Lorenz-96. The Lyapunov time $\frac{1}{\lambda_{\max}}$, on the other hand, can be estimated for any system from its Jacobian and measures directly how long predictions remain reliable. A natural estimate of the optimal horizon is therefore a fixed fraction of the Lyapunov time.
-
-Predictability, however, also varies along the attractor. We therefore hypothesize that the appropriate horizon depends on the local dynamics: states from which nearby trajectories diverge quickly, i.e., with a large FTLE, should be trained on shorter rollouts, and more predictable states on longer ones. The Lyapunov-mean method (Section~\ref{sec:lm}) combines both ideas by centering sample-wise horizons on a Lyapunov-time-based base horizon and assigning them by the local FTLE. A randomized variant (Section~\ref{sec:lmr}) separates the benefit of this state-dependent assignment from the regularizing effect of merely exposing the model to several rollout lengths.
-
 \subsection{Fixed-Horizon Baseline}
 \label{sec:fixed-horizon}
 
-Initially, we trained a set of neural networks to approximate the dynamical systems described above using the parameters given in Section~\ref{sec:dynamical-systems}. During simulation, we used a burn-in period of 10 time units, i.e., we discarded the initial $\lceil \frac{10.0}{\Delta t} \rceil$ steps so that the trajectory settles on the attractor.
-
-For each system and timestep, we simulate a single long trajectory of 120\,000 steps (fixed simulation seed). The first 80\% of the trajectory form the training split and the remaining 20\% the validation split; a gap of 10 steps (the largest training and validation horizon) separates the two, so that no rollout target of a training sample lies in the validation split. Every state of a split serves as the initial condition of one sample whose targets are the following $T$ states. We tested with timesteps $\Delta t = 0.05, 0.08, 0.1$ and roll out the simulation up to $T_{\max} = 10$ steps, corresponding to physical times $\tau = 0.50, 0.80, 1.00$, respectively. For a fixed horizon $T$, the training loss is the MSE averaged over the $T$ steps of the auto-regressive rollout.
+The baseline is the grid search over fixed training horizons that the adaptive methods aim to replace.
 
 For each training horizon $T \in \{1, \dots, 10\}$, we trained 20 MLPs with fixed seeds, (1) for 20 epochs and (2) for 200 epochs, and validated them at the same horizon values $T_{\mathrm{val}}$ (see Figure~\ref{fig:validation-curves}). The MSE obtained for each $T_{\mathrm{val}}$ is used as an evaluation metric.
 
 Based on cross-validation performance, we report two horizon values for which the median MSE was minimal: (1) validated only at $T_{\mathrm{val}} = 1$ and (2) across all $T_{\mathrm{val}}$. This is our baseline for comparison with the adaptive horizon models.
 
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=\textwidth]{figs/validation_curves.pdf}
-    \caption{Cross-validation curves of fixed-horizon models trained for 200 epochs, for every system (rows) and timestep (columns). The x-axis shows the training horizon $T$ and the y-axis the median validation MSE over 20 seeds (normalized coordinates, log scale). Each line corresponds to one validation horizon $T_{\mathrm{val}}$, with the error averaged over $T_{\mathrm{val}}$ rollout steps; the enlarged marker on each line indicates the training horizon with the lowest error for that $T_{\mathrm{val}}$.}
-    \label{fig:validation-curves}
-\end{figure}
-
-\subsection{Training Regimes}
+\subsection{Compute Budget and Training Regimes}
 \label{sec:regimes}
 
 Each adaptive method is compared with the fixed-horizon baseline in one or both of two training regimes.
@@ -304,6 +364,23 @@ Models are trained for 200 epochs, the same number as the 200-epoch fixed-horizo
 
 Equal-budget models are compared with the best 20-epoch fixed-horizon model, and equal-length models with the best 200-epoch fixed-horizon model (Section~\ref{sec:reporting}).
 
+\subsection{Evaluation}
+\label{sec:reporting}
+
+All models are evaluated on the validation split at $T_{\mathrm{val}} \in \{1, \dots, 10\}$. For each seed and $T_{\mathrm{val}}$, the error is the MSE (in normalized coordinates) averaged over the first $T_{\mathrm{val}}$ steps of an auto-regressive rollout. We report the median over 20 seeds in two \emph{scopes}, i.e., for two sets of validation horizons: the \emph{one-step error} ($T_{\mathrm{val}} = 1$ only) and the \emph{pooled error} (all $T_{\mathrm{val}} \in \{1, \dots, 10\}$ together).
+
+Each method is compared with the best fixed-horizon model of the same training regime (Section~\ref{sec:regimes}): budget-based LM and ET with fixed-horizon models trained for 20 epochs, and all 200-epoch models with fixed-horizon models trained for 200 epochs. The reference horizon $T^*$ is the one with the lowest validation MSE, chosen separately for each scope and regime.
+
+Tables~\ref{tab:results-rossler}-\ref{tab:results-lorenz96} give the median MSE with its standard deviation over seeds, and the number of seeds on which a method beats the reference. Significance is assessed with a two-sided exact sign test, Holm-corrected within each block of a table. The results in other error measures (NRMSE, SMAPE) are given in Appendix~\ref{app:metrics}; forecasts beyond the training window are evaluated with the valid prediction time (VPT) in Section~\ref{sec:long-horizon}.
+
+\paragraph{Valid prediction time.}
+To test whether the differences between models persist beyond the training and validation window, we also measure the valid prediction time (VPT), i.e., how long their forecasts stay close to the true trajectory. Every model is rolled out from each validation sample for 100 steps (500 for Rössler, whose errors grow more slowly). The VPT of a single forecast is the number of rollout steps before its normalized root mean squared error (NRMSE), i.e., the RMSE over the state coordinates in normalized units, first exceeds a threshold $\epsilon$. Forecasts that never exceed the threshold are censored at the rollout length. We use $\epsilon = 0.5$, i.e., half of the standard deviation of a coordinate over the attractor. The VPT of a model is the median over all validation samples, and it is converted to Lyapunov times by multiplying it by $\Delta t \, \hat\lambda_{\max}$, so that it can be compared across systems and timesteps.
+
+\newpage
+
+\section{Methods}
+\label{sec:methods}
+
 The adaptive methods described in the following subsections differ mainly in how the training horizon is set and how it changes during training. Figure~\ref{fig:horizon-schematic-overview} gives an overview: LS and VS change one global horizon according to a schedule, LM and WL fix sample-dependent horizons or step weights before training, and in ET the horizon of every sample follows the accuracy of the model.
 
 \begin{figure}[htbp]
@@ -313,20 +390,46 @@ The adaptive methods described in the following subsections differ mainly in how
     \label{fig:horizon-schematic-overview}
 \end{figure}
 
-\subsection{Linear Horizon Scheduler}
+Table~\ref{tab:methods-overview} summarizes which information each method uses and in which regimes it is trained.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Overview of the adaptive methods. \emph{Information}: what the method uses to set the horizon; \emph{precomputation}: cost charged to the budget $B$ in the equal-budget regime (Section~\ref{sec:regimes}). On the Santa Fe laser (Section~\ref{sec:real-world}), all methods are trained under an equal budget.}
+  \label{tab:methods-overview}
+  \small
+  \begin{adjustbox}{max width=\textwidth}
+  \begin{tabular}{lllll}
+    \toprule
+    Method & Training horizon & Information & Precomputation & Regimes \\
+    \midrule
+    LS & global, staircase from $1$ to $T_{\max}$ & none & none & both (coincide) \\
+    VS & global, curriculum, then selected $T^*$ & validation error & none & equal length \\
+    LM & per sample, around $T_{\mathrm{base}}$ & MLE, FTLE & FTLEs & both \\
+    LMR & per sample, permuted LM horizons & MLE & FTLEs & equal length \\
+    WL & global $T_{\mathrm{base}}$, FTLE-based step weights & MLE, FTLE & FTLEs & equal length \\
+    ET & per sample, truncated at error $\theta$ & FSLE, model error & FSLE & both \\
+    \bottomrule
+  \end{tabular}
+  \end{adjustbox}
+\end{table}
+
+\subsection{Curriculum Baselines Without Dynamics}
+\label{sec:curricula}
+
+The first two methods change a single global horizon during training and use no information about the dynamics of the system. They serve as reference curricula for the Lyapunov-informed methods.
+
+\subsubsection{Linear Horizon Scheduler}
 \label{sec:ls}
 
-First, we tried a naive approach to finding the optimal horizon by setting up a \textbf{linear horizon scheduler (LS)}, which starts at $T=1$ and increases $T$ by one every 20 epochs up to $T_{\max} = 10$. Similarly to the fixed-horizon setup, we trained 20 adaptive models for each system and $\Delta t$ for 200 epochs. The total number of epochs is equal to the full 20-epoch fixed-horizon sweep to match the computation budget ($10 \times 20$ epochs vs.\ 200 epochs). The optimizer state is preserved across all $T$ changes. In each stage, the training loss is the same as for a fixed-horizon model at the current $T$, i.e., the MSE averaged over the $T$ steps of the rollout.
+The simplest way to avoid choosing a single horizon is to expose the model to all of them in turn. The \textbf{linear horizon scheduler (LS)} starts at $T=1$ and increases $T$ by one every 20 epochs up to $T_{\max} = 10$. Similarly to the fixed-horizon setup, we trained 20 adaptive models for each system and $\Delta t$ for 200 epochs. The total number of epochs is equal to the full 20-epoch fixed-horizon sweep to match the computation budget ($10 \times 20$ epochs vs.\ 200 epochs). The optimizer state is preserved across all $T$ changes. In each stage, the training loss is the same as for a fixed-horizon model at the current $T$, i.e., the MSE averaged over the $T$ steps of the rollout.
 The resulting staircase schedule is shown in Figure~\ref{fig:horizon-schematic-overview}.
 
-In this case, as explained in Section~\ref{sec:fixed-horizon}, the validation error of LS models is often much larger than that of the best fixed-horizon model, since the choice of $T_{\max} = 10$ is arbitrary and does not reflect the system's uncertainty in any way. Due to the long horizons enforced in the last stages of training, errors explode and models diverge. A better approach would therefore be to use the Lyapunov time of the system to guide the choice of $T_{\max}$. As can be observed in Figure~\ref{fig:validation-curves}, the predictability of the system depends directly on its complexity. In Lorenz-63 and Lorenz-96, which have a higher MLE and are therefore more chaotic than Rössler, $\tau = 0.80$ is already too long a rollout, so training with this horizon degrades the model. Meanwhile, the Rössler system can be effectively trained with $\tau = 0.80$, making LS models perform reasonably well.
-
-\subsection{Validation-Guided Horizon Search}
+\subsubsection{Validation-Guided Horizon Search}
 \label{sec:vs}
 
 Forced increase of the training horizon can improve rollout prediction, but can also make the optimization harder. Even within the prediction range dictated by Lyapunov time, longer horizons require more compute because they are harder to learn. One needs to find a trade-off between improving general learnability on the one hand and preventing an explosion of gradients on the other \cite{aceituno_temporal_2025}.
 
-For the aforementioned reasons, we draw the conclusion that the $T$ increase must be forced to some extent, but stopped when the validation loss explodes due to too long rollouts. To determine where LS should stop, we track the validation error during training and select the horizon at which it is minimal (see Figure~\ref{fig:validation-curves}). In this approach, the goal is to select the model with a minimal multi-step validation error over the first $T_{\max} = 10$ rollout steps. We call this method \textbf{validation-guided horizon search (VS)}. It consists of a curriculum phase followed by a training phase at the selected horizon. Note that this method is more of a sanity check and still does not incorporate any information about the uncertainty of the system into the training.
+The horizon should therefore grow during training, but stop growing once longer rollouts make the validation error explode. To determine where LS should stop, we track the validation error during training and select the horizon at which it is minimal (see Figure~\ref{fig:validation-curves}). In this approach, the goal is to select the model with a minimal multi-step validation error over the first $T_{\max} = 10$ rollout steps. We call this method \textbf{validation-guided horizon search (VS)}. It consists of a curriculum phase followed by a training phase at the selected horizon. Note that this method is more of a sanity check and still does not incorporate any information about the uncertainty of the system into the training.
 
 \paragraph{Curriculum phase.}
 Training starts at a horizon of one, and at every stage the training loss is the MSE averaged over the $T$ steps of the rollout at the current horizon. After each epoch, the model is evaluated on the validation split using the MSE averaged uniformly over the steps of a single 10-step rollout (i.e., the validation error at $T_{\mathrm{val}} = 10$). Note that this score weights all steps equally and therefore differs slightly from the error pooled over $T_{\mathrm{val}} = 1, \dots, 10$ used for reporting (Section~\ref{sec:reporting}), which gives more weight to early steps. The score is smoothed with a moving average over the last three epochs at the current horizon. A stage (one value of $T$) lasts at least five and at most twenty epochs. After the minimum duration, a stage ends once the smoothed score has failed to improve by more than 1\% (relative to its best value within the stage) for three consecutive epochs. At each stage boundary, the current parameters and the smoothed score are cached as the single candidate for that horizon, and $T$ is increased by one. The optimizer state is kept across changes of $T$.
@@ -342,9 +445,42 @@ Both phases are illustrated in Figure~\ref{fig:horizon-schematic-vs}.
     \label{fig:horizon-schematic-vs}
 \end{figure}
 
-This approach is still not ideal, as it favors longer horizons due to more training time. Horizons that would win in an offline cross-validation do not receive enough training time, so later candidates usually score lower MSE, and the picked checkpoint is suboptimal. Note that VS selects the horizon online, within a single training run, unlike the offline cross-validation of separately trained fixed-horizon models (Section~\ref{sec:fixed-horizon}).
+By design, this selection can favor longer horizons: candidates for later horizons have been trained for more epochs, so horizons that would win in an offline cross-validation may not have received enough training time when their candidate is cached. Note that VS selects the horizon online, within a single training run, unlike the offline cross-validation of separately trained fixed-horizon models (Section~\ref{sec:fixed-horizon}).
 
-\subsection{Lyapunov-Mean Horizon}
+\subsection{Lyapunov-Informed Horizons}
+\label{sec:lyapunov-methods}
+
+The following methods use the Lyapunov exponents of the system (Section~\ref{sec:lyapunov}) to set the training horizon before training: LM and its randomized control LMR assign per-sample horizons, and WL weights the rollout steps.
+
+\subsubsection{From Geometry to the Lyapunov Time}
+\label{sec:lm-idea}
+
+Choosing a training horizon requires some prior knowledge about the predictability of the system. To give an idea of what the dynamics can look like, we first derive a hand-crafted horizon bound for the Lorenz-63 attractor from its geometry.
+
+\paragraph{Example: mean lap duration of Lorenz-63.}
+The trajectory of Lorenz-63 spirals around one of the two fixed points \cite{strogatz_nonlinear_1994}:
+\begin{equation}
+    C_{\pm} = \left(\pm\sqrt{\beta(\rho-1)},\, \pm\sqrt{\beta(\rho-1)},\, \rho-1\right)
+\end{equation}
+for a number of laps and then switches to the other wing. We simulate a Lorenz-63 trajectory and detect two events: \emph{wing crossings} and \emph{completed laps} (Figure~\ref{fig:lorenz-laps}). A \emph{wing crossing} is a sign change of $x$. Between two crossings, the trajectory stays on one wing; there, we track the unwrapped angle of $(x, z)$ around the corresponding lobe center and count a \emph{completed lap} every time it advances by $2\pi$.
+
+The two quantities behave very differently. The lap duration is almost constant: over 514 detected laps, its mean is $0.707$ time units with a standard deviation of only $0.056$, and 90\% of the laps take between $0.64$ and $0.81$ time units. The time the trajectory stays on one wing before switching, in contrast, varies widely, from $0.76$ to $8.06$ time units. Whether the trajectory performs another lap or crosses to the other wing is decided when it passes close to the origin, the region in which the leading local Lyapunov exponent is largest (on average $2.46$ for $|x| < 3$, compared with $-0.61$ for $|x| > 10$ on the outer parts of the lobes; see Figure~\ref{fig:lorenz-lle-heatmap}). A rollout longer than one lap therefore always has to predict at least one such decision, and small errors in the prediction can send the forecast to the wrong wing.
+
+The mean lap duration is therefore a reasonable upper bound for the training rollout of Lorenz-63. Expressed in model steps, it corresponds to about 14, 9 and 7 steps at $\Delta t = 0.05, 0.08, 0.1$, and to $0.707 \cdot \lambda_{\max} \approx 0.64$ Lyapunov times.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figs/lorenz_laps.pdf}
+    \caption{Lap analysis of the Lorenz-63 attractor ($\Delta t = 0.01$, 50\,000 steps). Left and center: the attractor and the $x$ coordinate over a window of 12 time units, with the wing crossings ($x = 0$, orange) and the completed laps around the lobe centers (blue) marked. Right: distribution of the lap duration over the whole trajectory (red line: mean).}
+    \label{fig:lorenz-laps}
+\end{figure}
+
+\paragraph{From a hand-crafted to a generic rule.}
+The analysis above relies on the specific geometry of Lorenz-63: it requires knowing the lobe centers and that wing switches are the source of unpredictability. It does not transfer to systems without such a simple structure, e.g., the ten-dimensional Lorenz-96. The Lyapunov time $\frac{1}{\lambda_{\max}}$, on the other hand, can be estimated for any system from its Jacobian and measures directly how long predictions remain reliable. A natural estimate of the optimal horizon is therefore a fixed fraction of the Lyapunov time.
+
+Predictability, however, also varies along the attractor. We therefore hypothesize that the appropriate horizon depends on the local dynamics: states from which nearby trajectories diverge quickly, i.e., with a large FTLE, should be trained on shorter rollouts, and more predictable states on longer ones. The Lyapunov-mean method (Section~\ref{sec:lm}) combines both ideas by centering sample-wise horizons on a Lyapunov-time-based base horizon and assigning them by the local FTLE. A randomized variant (Section~\ref{sec:lmr}) separates the benefit of this state-dependent assignment from the regularizing effect of merely exposing the model to several rollout lengths.
+
+\subsubsection{Lyapunov-Mean Horizon}
 \label{sec:lm}
 
 Although the approaches described above give an initial idea of adaptive horizon implementation, they are purely empirical and do not use any information about the dynamics of the system. To incorporate information on general predictability and local instability into the training, we introduce the \textbf{Lyapunov-mean (LM)} method, which assigns each training sample its own prediction horizon from a narrow range centered on an MLE-based horizon (see Section~\ref{sec:lm-idea} for the motivation).
@@ -400,7 +536,16 @@ Interpretation:
 
 This mapping is illustrated in Figure~\ref{fig:horizon-schematic-lm}.
 
-The right panel of Figure~\ref{fig:lorenz-ftle-horizon} shows the horizons that this mapping assigns on the Lorenz-63 training trajectory at $\Delta t = 0.08$, where $T_{\mathrm{base}} = 6$ and $T_m \in \{5, 6, 7\}$ (27\%, 35\% and 38\% of the samples). The shortest horizon goes to the states on the central part of the attractor, where the trajectory descends towards the saddle at the origin and it is decided on which wing it continues; the longest goes to the outer loops around $C_{\pm}$ and to the bottom of the wings.
+Figure~\ref{fig:lorenz-ftle-horizon} compares the leading LLE with the FTLE over $W = 6$ steps of $\Delta t = 0.08$ along the same stretch of a Lorenz-63 trajectory. The FTLE is largest on the central part of the attractor, where the trajectory descends between the two wings towards the saddle at the origin and it is decided on which wing it continues: nearby states can end up on different wings. The largest LLEs lie further along the flow, at the bottom of the wings. The FTLE of a state is determined by the expansion the trajectory undergoes during the next $W$ steps, which it reaches about three steps later. Consequently, the FTLE and the LLE at the same state are almost uncorrelated (Spearman $r_s = -0.17$), whereas the FTLE correlates with the LLE averaged over the same window ($r_s = 0.61$). States at the bottom of the wings have a large LLE but a small FTLE, since the expansion there is followed by contraction as the trajectory climbs the wing, and a perturbation grows only little over the full window. On the outer loops of the wings, the FTLE is small.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figs/lorenz_ftle_horizon_heatmap.pdf}
+    \caption{Lorenz-63 training trajectory at $\Delta t = 0.08$ (6\,250 consecutive states, 500 time units) colored by the leading local Lyapunov exponent $\lambda^{\mathrm{loc}}_1$ (left; as in Figure~\ref{fig:lorenz-lle-heatmap}, but at the model timestep), the forward FTLE $\Lambda_m$ over $W = 6$ steps (middle), and the training horizon $T_m$ that the Lyapunov-mean method assigns to each state (right; Section~\ref{sec:lm}; darker: longer). States with a large FTLE receive the shortest horizon.}
+    \label{fig:lorenz-ftle-horizon}
+\end{figure}
+
+The right panel of Figure~\ref{fig:lorenz-ftle-horizon} shows the horizons that this mapping assigns on the Lorenz-63 training trajectory at $\Delta t = 0.08$, where $T_{\mathrm{base}} = 6$ and $T_m \in \{5, 6, 7\}$ (27\%, 35\% and 38\% of the samples). In line with the FTLE, the shortest horizon goes to the central part of the attractor and the longest goes to the outer loops around $C_{\pm}$ and to the bottom of the wings.
 
 Each sample is rolled out auto-regressively for its own horizon $T_m$, and its loss is the MSE averaged over these $T_m$ steps.
 
@@ -429,7 +574,7 @@ where $S_N$ denotes the set of permutations of the sample indices. The permutati
     \label{fig:horizon-schematic-lm}
 \end{figure}
 
-\subsection{FTLE-Weighted Loss}
+\subsubsection{FTLE-Weighted Loss}
 \label{sec:wl}
 
 LM uses the local FTLE to decide \emph{how far} each sample is rolled out. The \textbf{FTLE-weighted loss (WL)} uses it instead to decide \emph{how much each rollout step counts}. All samples are rolled out for the same horizon, the Lyapunov-based base horizon $T_{\mathrm{base}}$ (Eq.~\eqref{eq:t-base}), but the error at each step is weighted.
@@ -473,11 +618,7 @@ This mechanism is illustrated in Figure~\ref{fig:horizon-schematic-et}.
 \end{figure}
 
 \paragraph{Choosing the tolerance from the finite-size Lyapunov exponent.}
-The tolerance is an error size, not a number of steps. To derive it from the dynamics of the system, we use the \emph{finite-size Lyapunov exponent} (FSLE) \cite{aurell_predictability_1997}, which measures the growth rate of a perturbation as a function of its size. For a perturbation of size $\delta$, let $t(\delta)$ be the time at which it first exceeds $\delta$. For thresholds $\delta_{n+1} = q\,\delta_n$,
-\[
-\lambda(\delta_n) = \frac{\ln q}{\left\langle t(\delta_{n+1}) - t(\delta_n) \right\rangle},
-\]
-where the average is taken over an ensemble of initial states on the attractor. For small $\delta$, $\lambda(\delta)$ equals the maximal Lyapunov exponent; as the perturbation approaches the size of the attractor, its growth slows down and $\lambda(\delta)$ falls to zero. In normalized coordinates, two independent states on the attractor have an RMSE of about $\sqrt{2}$, which is the saturation value of the error.
+The tolerance is an error size, not a number of steps. To derive it from the dynamics of the system, we use the FSLE $\lambda(\delta)$ (Section~\ref{sec:fsle}), which falls from $\lambda_{\max}$ for small perturbations to zero as the error saturates.
 
 We define the \emph{knee} $\delta^*$ as the smallest size at which $\lambda(\delta)$ drops below $0.75\,\lambda_{\max}$, i.e., where the error growth stops being exponential, and set $\theta = \delta^*$. Rollout steps before the knee carry an informative training signal: the error is still in the regime in which a small change of the model gives a small, predictable change of the forecast. Beyond the knee, the loss mostly measures that the forecast has moved to a different part of the attractor. If $\lambda(\delta)$ does not drop below $0.75\,\lambda_{\max}$ before saturation, the FSLE has no knee, and we fall back to $\theta = 0.7$, about half of the saturation value. This default is the best tolerance of the sweep on Lorenz-96 (Table~\ref{tab:et-tolerance}, Section~\ref{sec:results-et}); it is therefore not derived from the dynamics but transferred from one system to the others, and on Lorenz-96 itself the knee rule was formulated after this sweep. In addition, the tolerance has to be well above the one-step error of the model; otherwise, every rollout is truncated after the first step.
 
@@ -488,23 +629,22 @@ ET is trained in both regimes (Section~\ref{sec:regimes}). Under the equal budge
 
 \newpage
 
-\section{Results}
+\section{Results on Simulated Systems}
+\label{sec:results}
 
-\subsection{Reporting Conventions}
-\label{sec:reporting}
-
-All models are evaluated on the validation split at $T_{\mathrm{val}} \in \{1, \dots, 10\}$. For each seed and $T_{\mathrm{val}}$, the error is the MSE (in normalized coordinates) averaged over the first $T_{\mathrm{val}}$ steps of an auto-regressive rollout. We report the median over 20 seeds in two \emph{scopes}, i.e., for two sets of validation horizons: the \emph{one-step error} ($T_{\mathrm{val}} = 1$ only) and the \emph{pooled error} (all $T_{\mathrm{val}} \in \{1, \dots, 10\}$ together).
-
-Each method is compared with the best fixed-horizon model of the same training regime (Section~\ref{sec:regimes}): budget-based LM and ET with fixed-horizon models trained for 20 epochs, and all 200-epoch models with fixed-horizon models trained for 200 epochs. The reference horizon $T^*$ is the one with the lowest validation MSE, chosen separately for each scope and regime.
-
-Tables~\ref{tab:results-rossler}-\ref{tab:results-lorenz96} give the median MSE with its standard deviation over seeds, and the number of seeds on which a method beats the reference. Significance is assessed with a two-sided exact sign test, Holm-corrected within each block of a table. The results in other error measures (NRMSE, SMAPE) are given in Appendix~\ref{app:metrics}; forecasts beyond the training window are evaluated with the valid prediction time (VPT) in Section~\ref{sec:long-horizon}.
-
-The following subsections go through the methods in the order in which they were introduced.
+This section reports the results on the Rössler, Lorenz-63 and Lorenz-96 systems, evaluated as described in Section~\ref{sec:reporting}. We first establish the fixed-horizon baseline (Section~\ref{sec:results-fixed}) and give an overview of the main comparison (Section~\ref{sec:results-main}). The following subsections discuss the methods in the order of Section~\ref{sec:methods}, then compare the horizons they select (Section~\ref{sec:results-horizons}), their long-horizon forecasts (Section~\ref{sec:long-horizon}) and the reduced-capacity Rössler setup (Section~\ref{sec:results-rossler-small}). Section~\ref{sec:summary} summarizes the results.
 
 \subsection{Fixed-Horizon Baseline}
 \label{sec:results-fixed}
 
 Fixed-horizon models are trained at a single horizon $T \in \{1, \dots, 10\}$ for 20 or 200 epochs; the best of them serves as the reference for all other methods (Section~\ref{sec:fixed-horizon}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figs/validation_curves.pdf}
+    \caption{Cross-validation curves of fixed-horizon models trained for 200 epochs, for every system (rows) and timestep (columns). The x-axis shows the training horizon $T$ and the y-axis the median validation MSE over 20 seeds (normalized coordinates, log scale). Each line corresponds to one validation horizon $T_{\mathrm{val}}$, with the error averaged over $T_{\mathrm{val}}$ rollout steps; the enlarged marker on each line indicates the training horizon with the lowest error for that $T_{\mathrm{val}}$.}
+    \label{fig:validation-curves}
+\end{figure}
 
 \begin{figure}[htbp]
   \centering
@@ -531,43 +671,50 @@ For Rössler, the error keeps decreasing up to the longest tested horizon after 
 
 There are two ways to make the problem harder: extending the range of horizons or reducing the capacity of the model. For Rössler, the Lyapunov-based base horizon would lie between 23 and 47 steps (Table~\ref{tab:horizons}), so extending the range far enough would break the comparability of the validation horizons across systems and multiply the cost of the fixed-horizon grid search. Since we wanted to keep the set of training and validation horizons consistent across all systems, we decided instead to increase the task difficulty by using a simplified neural network architecture with two hidden layers of 5 neurons ($5 \times 5$) instead of three hidden layers of 10 neurons ($3 \times 10$) that we use in both Lorenz systems. Everything else (data, optimizer, epochs, seeds, rollout budget and Lyapunov fraction $\gamma$) is unchanged. With less capacity, the one-step map is approximated less accurately, model errors accumulate faster along the rollout, and the choice of the training horizon matters again. We report the $5 \times 5$ results as a supplementary experiment next to the original Rössler results (Table~\ref{tab:results-rossler_small}, Section~\ref{sec:results-rossler-small}); the other tables and figures refer to the $3 \times 10$ architecture.
 
-\subsection{Selected Horizons}
-\label{sec:results-horizons}
-
-Table~\ref{tab:horizons} compares the horizons on which the adaptive methods train with the optimum of the fixed-horizon search. Two methods do not choose a horizon of their own: LS ends at $T_{\max} = 10$ by construction and WL rolls out every sample to $T_{\mathrm{base}}$.
-
-\input{tables/table_horizons}
-
-\paragraph{Lyapunov-based horizon.}
-The estimated MLE is stable across timesteps and agrees with literature values \cite{geurts_lyapunov_2020, karimi_extensive_2010, ayers_supervised_2023}. For the two Lorenz systems, the resulting base horizon lies in the same range of Lyapunov times as the 200-epoch $T^*_{\mathrm{all}}$ and coincides with it in half of the configurations. It is never shorter than the 20-epoch optimum: the Lyapunov-based rule anticipates the optimum of well-trained models rather than that of short training. In Lyapunov times, $T_{\mathrm{base}}$ lies close to the 200-epoch optima of both Lorenz systems (0.36-0.54). For Rössler, the slow divergence gives base horizons far above $T_{\max}$, so they are clipped to $T_{\max} = 10$ and no longer follow the intended scaling.
-
-\paragraph{Validation-guided horizon search.}
-Wherever VS trains successfully, it selects a horizon at least as long as $T^*_{\mathrm{all}}$, and usually longer: on Lorenz-63, the selected horizon grows from 0.45 to 0.68 Lyapunov times with the timestep, whereas the optimum stays between 0.36 and 0.54. This bias follows from the design of the method: the curriculum ends only after 52 to 82 epochs (median over seeds), so a candidate for a longer horizon has been trained for more epochs, and its validation score reflects the extra training time and not only the horizon. On Lorenz-96, the curriculum ends after the minimum stage length at every horizon (52 epochs), and the selected horizon carries no information (Section~\ref{sec:results-vs}).
-
-\paragraph{Error truncation.}
-ET does not select a shorter horizon. At the end of training, its mean training horizon $\bar t^*$ is practically $T_{\max}$ on Rössler and Lorenz-63, and it falls clearly below $T_{\max}$ only on Lorenz-96 at the two larger timesteps ($\bar t^* = 9.5$ and $9.1$). Measured in Lyapunov times, ET therefore trains on longer rollouts than LM and VS, up to 2.3 times $T^*_{\mathrm{all}}$. Its tolerance acts mainly early in training, when the forecast errors are still large (Section~\ref{sec:et}). On Lorenz-63 at the larger timesteps, where the optimum is much shorter than $T_{\max}$, this is the cause of its failure (Section~\ref{sec:results-et}).
-
-\paragraph{Upper bound from the lap duration.}
-For Lorenz-63, the mean lap duration gives an upper bound of about 14, 9 and 7 steps at $\Delta t = 0.05, 0.08, 0.1$ (Section~\ref{sec:lm-idea}, Figure~\ref{fig:lorenz-laps}). All optimal horizons $T^*$ and $T_{\mathrm{base}}$ lie below this bound at every timestep. The horizon selected by VS slightly exceeds it at $\Delta t = 0.1$, and the horizon of ET exceeds it at both larger timesteps, which are exactly the configurations in which ET fails.
-
-\paragraph{Rössler.}
-All methods train on $T_{\max} = 10$ or very close to it, which coincides with the 200-epoch optimum at the boundary of the search range (Section~\ref{sec:results-fixed}). The horizon choice therefore cannot distinguish the methods on this system.
-
-\subsection{Linear Horizon Scheduler}
-\label{sec:results-ls}
+\subsection{Main Comparison}
+\label{sec:results-main}
 
 \input{tables/table_rossler}
 \input{tables/table_rossler_small}
 \input{tables/table_lorenz}
 \input{tables/table_lorenz96}
 
-The fixed-horizon results show that the optimal training horizon has to be found by a grid search, and that its outcome depends on the training budget and on the evaluation scope. The adaptive methods in the following subsections try to avoid this search: each trains a single model, at most at the cost of the full 20-epoch sweep, and the question is whether this model matches the best fixed-horizon model of the same regime (Tables~\ref{tab:results-rossler}-\ref{tab:results-lorenz96}). The linear horizon scheduler (LS) is the simplest attempt. Instead of choosing one horizon, it exposes the model to all of them in turn: it starts at $T = 1$ and increases the horizon by one every 20 epochs up to $T_{\max} = 10$ (Section~\ref{sec:ls}), so that its schedule uses exactly the budget of the 20-epoch sweep.
+The fixed-horizon results show that the optimal training horizon has to be found by a grid search, and that its outcome depends on the training budget and on the evaluation scope. The adaptive methods in the following subsections try to avoid this search: each trains a single model, either with the budget of the full 20-epoch sweep or for the 200 epochs of one fixed-horizon model (Section~\ref{sec:regimes}), and the question is whether this model matches the best fixed-horizon model of the same regime (Tables~\ref{tab:results-rossler}-\ref{tab:results-lorenz96}).
+
+Figures~\ref{fig:mse-heatmap-budget} and~\ref{fig:mse-heatmap-200} condense these tables for the two regimes, and Figure~\ref{fig:method-curves} shows how the errors of all methods develop along the rollout.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figs/mse_heatmap_budget.pdf}
+  \caption{Equal budget: median MSE ($\times 10^{-3}$) of the best 20-epoch fixed-horizon model and of budget-based LM and ET, at $T_{\mathrm{val}}=1$ (top) and pooled over all $T_{\mathrm{val}}$ (bottom); bold: best.}
+  \label{fig:mse-heatmap-budget}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figs/mse_heatmap_200.pdf}
+  \caption{200 epochs: median MSE ($\times 10^{-3}$) of the best fixed-horizon model and of all adaptive methods, at $T_{\mathrm{val}}=1$ (top) and pooled over all $T_{\mathrm{val}}$ (bottom); bold: best.}
+  \label{fig:mse-heatmap-200}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figs/method_curves.pdf}
+  \caption{Median validation MSE vs.\ validation horizon $T_{\mathrm{val}}$ for every method. Fixed-horizon models at $T^*_{\mathrm{all}}$ (dashed).}
+  \label{fig:method-curves}
+\end{figure}
+
+\subsection{Curriculum Baselines}
+\label{sec:results-curricula}
+
+\subsubsection{Linear Horizon Scheduler}
+\label{sec:results-ls}
 
 LS is the least reliable method. On Lorenz-63, it has the highest error of all methods. On Rössler at $\Delta t = 0.05$ and on Lorenz-96, it collapses: all seeds converge to practically the same poor solution, several times worse than the best fixed-horizon model. Only on Rössler at the larger timesteps does it come close to the optimum.
 
-The failure can be explained by the fixed schedule (Section~\ref{sec:ls}): its last stages force rollouts up to $T_{\max} = 10$, which exceeds the predictable range of the two Lorenz systems, while the slowly diverging Rössler system tolerates such horizons.
+The failure can be explained by the fixed schedule (Section~\ref{sec:ls}): its last stages force rollouts up to $T_{\max} = 10$, which exceeds the predictable range of the two Lorenz systems, while the slowly diverging Rössler system tolerates such horizons. The fixed-horizon validation curves show the same dependence on the system (Figure~\ref{fig:validation-curves}): in Lorenz-63 and Lorenz-96, which have a larger MLE than Rössler, a rollout of $\tau = 0.80$ is already too long, and training with it degrades the model, whereas Rössler can be trained effectively with $\tau = 0.80$. The arbitrary choice of $T_{\max} = 10$ thus decides whether LS works, which motivates deriving the horizon from the Lyapunov time instead.
 
-\subsection{Validation-Guided Horizon Search}
+\subsubsection{Validation-Guided Horizon Search}
 \label{sec:results-vs}
 
 LS fails because its schedule keeps increasing the horizon up to $T_{\max}$, even after the rollouts have exceeded the predictable range of the system. The horizon should instead stop growing once longer rollouts no longer improve the model, and the point at which this happens is not known in advance. Validation-guided horizon search (VS) determines it from the validation error during training: it increases the horizon in a curriculum phase, selects the model checkpoint with the lowest validation error, and continues training there (Section~\ref{sec:vs}). The selected horizons are discussed in Section~\ref{sec:results-horizons}; VS usually selects a longer horizon than $T^*_{\mathrm{all}}$.
@@ -667,8 +814,27 @@ Among the benchmark systems, only Lorenz-96 has a knee, and the rule was formula
 \paragraph{Training beyond $\mathbf{T_{\max} = 10}$.}
 For Lorenz-63 at the smallest timestep and for Rössler, $T^*_{\mathrm{all}}$ lies at the boundary of the search range. We therefore also trained fixed-horizon models at $T = 12, 15, 20, 30$ and ET with $T_{\max} = 30$ ($\theta = 0.3, 0.7, 1.0$), 20 seeds each, for 200 epochs, and evaluated them by the MSE averaged over rollouts of $H = 10$, 20 and 30 steps. On Rössler, the boundary is real: fixed-horizon training at $T = 20$ beats $T = 10$ already in the 10-step error. ET with $T_{\max} = 30$ and $\theta = 0.7$ beats the best fixed horizon of the extended grid at every timestep and every $H$. On Lorenz-63, fixed-horizon training collapses at $T = 30$, whereas ET with the same $T_{\max}$ trains stably. Over 30-step rollouts, ET beats the best fixed horizon for all three tolerances. Over 10-step rollouts, however, only $\theta = 0.3$ matches it, whereas the fallback $\theta = 0.7$ is 76\% worse. Per-sample truncation thus makes long training horizons usable where fixed-horizon training fails, but on Lorenz-63, the tolerance decides whether this costs short-term accuracy.
 
-\paragraph{Limitations.}
-In normalized coordinates, the knee hardly varies between the tested systems, and a constant tolerance of $0.7$ is better than the knee on every tested Lorenz-96 forcing. The experiments therefore do not support the FSLE rule over a constant tolerance. For Lorenz-63 and Rössler, the tolerance comes from the empirically chosen fallback, which fails on Lorenz-63 at the larger timesteps, although a smaller tolerance would have worked there. Finally, on these two systems, the errors of the trained models stay below the tolerance within ten steps, so truncation acts mostly early in training. The gain may therefore come from the implicit curriculum rather than from truncating individual rollouts; a schedule that reproduces the growth of the training horizon without per-sample truncation would be needed to separate the two. Before training on Rössler, we expected no gain from ET, since its FSLE has no knee and the tolerance rarely truncates the rollouts of a trained model; the improvement of 10-21\% contradicts this expectation and again points to the implicit curriculum early in training, rather than to the knee, as the source of the gain.
+\subsection{Selected Horizons}
+\label{sec:results-horizons}
+
+Table~\ref{tab:horizons} compares the horizons on which the adaptive methods train with the optimum of the fixed-horizon search. Two methods do not choose a horizon of their own: LS ends at $T_{\max} = 10$ by construction and WL rolls out every sample to $T_{\mathrm{base}}$.
+
+\input{tables/table_horizons}
+
+\paragraph{Lyapunov-based horizon.}
+The estimated MLE is stable across timesteps and agrees with literature values \cite{geurts_lyapunov_2020, karimi_extensive_2010, ayers_supervised_2023}. For the two Lorenz systems, the resulting base horizon lies in the same range of Lyapunov times as the 200-epoch $T^*_{\mathrm{all}}$ and coincides with it in half of the configurations. It is never shorter than the 20-epoch optimum: the Lyapunov-based rule anticipates the optimum of well-trained models rather than that of short training. In Lyapunov times, $T_{\mathrm{base}}$ lies close to the 200-epoch optima of both Lorenz systems (0.36-0.54). For Rössler, the slow divergence gives base horizons far above $T_{\max}$, so they are clipped to $T_{\max} = 10$ and no longer follow the intended scaling.
+
+\paragraph{Validation-guided horizon search.}
+Wherever VS trains successfully, it selects a horizon at least as long as $T^*_{\mathrm{all}}$, and usually longer: on Lorenz-63, the selected horizon grows from 0.45 to 0.68 Lyapunov times with the timestep, whereas the optimum stays between 0.36 and 0.54. This bias follows from the design of the method: the curriculum ends only after 52 to 82 epochs (median over seeds), so a candidate for a longer horizon has been trained for more epochs, and its validation score reflects the extra training time and not only the horizon. On Lorenz-96, the curriculum ends after the minimum stage length at every horizon (52 epochs), and the selected horizon carries no information (Section~\ref{sec:results-vs}).
+
+\paragraph{Error truncation.}
+ET does not select a shorter horizon. At the end of training, its mean training horizon $\bar t^*$ is practically $T_{\max}$ on Rössler and Lorenz-63, and it falls clearly below $T_{\max}$ only on Lorenz-96 at the two larger timesteps ($\bar t^* = 9.5$ and $9.1$). Measured in Lyapunov times, ET therefore trains on longer rollouts than LM and VS, up to 2.3 times $T^*_{\mathrm{all}}$. Its tolerance acts mainly early in training, when the forecast errors are still large (Section~\ref{sec:et}). On Lorenz-63 at the larger timesteps, where the optimum is much shorter than $T_{\max}$, this is the cause of its failure (Section~\ref{sec:results-et}).
+
+\paragraph{Upper bound from the lap duration.}
+For Lorenz-63, the mean lap duration gives an upper bound of about 14, 9 and 7 steps at $\Delta t = 0.05, 0.08, 0.1$ (Section~\ref{sec:lm-idea}, Figure~\ref{fig:lorenz-laps}). All optimal horizons $T^*$ and $T_{\mathrm{base}}$ lie below this bound at every timestep. The horizon selected by VS slightly exceeds it at $\Delta t = 0.1$, and the horizon of ET exceeds it at both larger timesteps, which are exactly the configurations in which ET fails.
+
+\paragraph{Rössler.}
+All methods train on $T_{\max} = 10$ or very close to it, which coincides with the 200-epoch optimum at the boundary of the search range (Section~\ref{sec:results-fixed}). The horizon choice therefore cannot distinguish the methods on this system.
 
 \subsection{Long-Horizon Forecasts}
 \label{sec:long-horizon}
@@ -680,9 +846,7 @@ In normalized coordinates, the knee hardly varies between the tested systems, an
   \label{fig:vpt}
 \end{figure}
 
-All models are trained and selected on rollouts of at most ten steps. To test whether the differences persist beyond this window, we compare the models by their valid prediction time (VPT), i.e., how long their forecasts stay close to the true trajectory (Figure~\ref{fig:vpt}).
-
-Every model is rolled out from each validation sample for 100 steps (500 for Rössler, whose errors grow more slowly). The VPT of a single forecast is the number of rollout steps before its normalized root mean squared error (NRMSE), i.e., the RMSE over the state coordinates in normalized units, first exceeds a threshold $\epsilon$. Forecasts that never exceed the threshold are censored at the rollout length. We use $\epsilon = 0.5$, i.e., half of the standard deviation of a coordinate over the attractor. The VPT of a model is the median over all validation samples, and it is converted to Lyapunov times by multiplying it by $\Delta t \, \hat\lambda_{\max}$, so that it can be compared across systems and timesteps.
+All models are trained and selected on rollouts of at most ten steps. To test whether the differences persist beyond this window, we compare the models by their valid prediction time (VPT), i.e., how long their forecasts stay close to the true trajectory (Figure~\ref{fig:vpt}; definition in Section~\ref{sec:reporting}).
 
 \paragraph{Fixed horizon.}
 On Lorenz-63, the VPT keeps increasing with the training horizon beyond $T^*_{\mathrm{all}}$: the ten-step MSE favors shorter horizons than long-term stability does. On Lorenz-96, the opposite happens at the larger timesteps: models trained at the longest horizons lose their forecast skill almost entirely, which suggests that 200 epochs are not enough for long-horizon training on this system.
@@ -716,39 +880,15 @@ Once the Rössler task \emph{constrains the model}, LM gives the same kind of ga
 \subsection{Summary Across Methods}
 \label{sec:summary}
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\textwidth]{figs/mse_heatmap_budget.pdf}
-  \caption{Equal budget: median MSE ($\times 10^{-3}$) of the best 20-epoch fixed-horizon model and of budget-based LM and ET, at $T_{\mathrm{val}}=1$ (top) and pooled over all $T_{\mathrm{val}}$ (bottom); bold: best.}
-  \label{fig:mse-heatmap-budget}
-\end{figure}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\textwidth]{figs/mse_heatmap_200.pdf}
-  \caption{200 epochs: median MSE ($\times 10^{-3}$) of the best fixed-horizon model and of all adaptive methods, at $T_{\mathrm{val}}=1$ (top) and pooled over all $T_{\mathrm{val}}$ (bottom); bold: best.}
-  \label{fig:mse-heatmap-200}
-\end{figure}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\textwidth]{figs/method_curves.pdf}
-  \caption{Median validation MSE vs.\ validation horizon $T_{\mathrm{val}}$ for every method. Fixed-horizon models at $T^*_{\mathrm{all}}$ (dashed).}
-  \label{fig:method-curves}
-\end{figure}
-
-Figures~\ref{fig:mse-heatmap-budget} and~\ref{fig:mse-heatmap-200} condense the result tables, and Figure~\ref{fig:method-curves} shows how the errors develop along the rollout. In short:
+In short:
 \begin{itemize}
     \item \textbf{Fixed horizon:} the optimal horizon depends on the training budget and on the evaluation scope, so it must be searched for again whenever either changes.
     \item \textbf{LS and VS:} the curriculum-based methods are the least reliable and collapse on Rössler at the smallest timestep and on Lorenz-96. VS systematically selects horizons that are too long.
     \item \textbf{LM:} under an equal budget, it matches or beats the best fixed-horizon model on both Lorenz systems, with the gain growing along the rollout. At equal training length, it stays close to an oracle choice of the fixed horizon.
     \item \textbf{LMR:} the FTLE-based assignment gives at most a small, mostly insignificant gain on Lorenz-63; the main benefit of LM comes from the choice of the mean horizon.
     \item \textbf{WL:} worse than both the best fixed-horizon model and LM everywhere.
-    \item \textbf{ET:} with the tolerance set from the FSLE and no search over it, it is the best method on Rössler in both regimes and beats the best fixed-horizon model on Lorenz-96 over the full validation window. It fails on Lorenz-63 at the larger timesteps, where the FSLE has no knee and the fallback tolerance is too permissive.
+    \item \textbf{ET:} with the tolerance set from the knee of the FSLE or, where there is none, the default $\theta = 0.7$, it is the best method on Rössler in both regimes and beats the best fixed-horizon model on Lorenz-96 over the full validation window. It fails on Lorenz-63 at the larger timesteps, where the FSLE has no knee and the fallback tolerance is too permissive.
 \end{itemize}
-
-\paragraph{Advantage of adaptive methods.}
-Adaptive techniques show an advantage over the fixed baseline when a given approximation problem is constrained by either model capacity or a limited amount of computation. On Rössler, the budget-matched LM gives no gain with the $3 \times 10$ MLP, but beats the best fixed-horizon model of the sweep at every timestep once the capacity is reduced to $5 \times 5$ (Section~\ref{sec:results-rossler-small}).
 
 \newpage
 
@@ -785,7 +925,8 @@ The analogue FSLE has a plateau of $\lambda \approx 0.022$ per sample, i.e., a L
 
 \paragraph{Budgets.}
 We vary the budget instead of fixing it at the cost of one sweep. The budget $B(T_B)$ is the cost of the 20-epoch fixed-horizon sweep over $T = 1, \dots, T_B$ (Section~\ref{sec:regimes}), for $T_B = 1, \dots, 10$, and each adaptive method is trained with $T_{\max} = T_B$. Every configuration is trained with 20 seeds, and evaluated against the best fixed-horizon model $T^*$ of the same sweep, at $T_{\mathrm{val}} = 1, \dots, 10$. The pooled error of a seed is its MSE averaged over the ten validation horizons. LS and VS train for $20\,T_B$ epochs. For LS, this is exactly the budget of the sweep. VS is not capped by the rollout-step budget: after its curriculum, it trains at the selected horizon for the remaining epochs, so it can use more rollout steps than the sweep when it selects a horizon close to $T_B$.
-% TODO: report the rollout steps actually used by VS relative to B(T_B), or re-run VS with the rollout-step cap. LM and ET are charged as in Sections~\ref{sec:lm} and~\ref{sec:et}. WL rolls out every sample to its base horizon, which, unlike for LM, is clipped at 10 and not at $T_B$. The precomputation is expensive relative to the small budgets of this data set (Table~\ref{tab:santafe-cost}). The neighbour divergence costs more than the whole budget at $T_B = 1$, so LM and WL cannot be trained there. The analogue FSLE uses about two thirds of the budget at $T_B = 1$.
+% TODO: report the rollout steps actually used by VS relative to B(T_B), or re-run VS with the rollout-step cap.
+LM and ET are charged as in Sections~\ref{sec:lm} and~\ref{sec:et}. WL rolls out every sample to its base horizon, which, unlike for LM, is clipped at 10 and not at $T_B$. The precomputation is expensive relative to the small budgets of this data set (Table~\ref{tab:santafe-cost}). The neighbour divergence costs more than the whole budget at $T_B = 1$, so LM and WL cannot be trained there. The analogue FSLE uses about two thirds of the budget at $T_B = 1$.
 
 \begin{table}[htbp]
   \centering
@@ -831,20 +972,71 @@ At the smallest budgets, the precomputation decides the outcome. ET is 73\% wors
 \paragraph{Where does the gain come from?}
 The fixed-horizon models of the sweep are trained for 20 epochs each, whereas the adaptive models spend the whole budget on one model and train for about 110 (LM, WL, ET) or 200 epochs (LS, VS) at $T_B = 10$. On the laser, a single model trained longer is better than any of the short runs of the sweep, regardless of how its horizon is chosen: even LS, the weakest method on the simulated systems, beats the baseline. The comparison thus confirms the premise of the equal-budget regime: spending the budget of a grid search on one adaptive model is better than spending it on the search. It does not show that the Lyapunov-based horizon or the FSLE-based tolerance are better than simpler schedules on this data set: LM and ET are not better than VS, which uses no information about the dynamics, although VS may use more than the budget (Section~\ref{sec:santafe-methods}). Since the base horizon of LM is clipped to $T_B$ at every budget, LM trains essentially at the longest horizon of the budget, and so does ET, whose final mean training horizon is $\bar t^* = 9.75$ at $T_B = 10$.
 
-\paragraph{Limitations.}
+\newpage
+
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{When Do Adaptive Horizons Pay Off?}
+\label{sec:disc-when}
+
+Adaptive techniques show an advantage over the fixed baseline when a given approximation problem is constrained by either model capacity or a limited amount of computation. On Rössler, the budget-matched LM gives no gain with the $3 \times 10$ MLP, but beats the best fixed-horizon model of the sweep at every timestep once the capacity is reduced to $5 \times 5$ (Section~\ref{sec:results-rossler-small}).
+
+The Santa Fe laser fits this picture: under the small budgets of a 20-epoch sweep, every adaptive method beats the grid search once its precomputation is paid for (Section~\ref{sec:santafe-results}). Conversely, when every fixed horizon already solves the task, as for Rössler with the $3 \times 10$ MLP, the choice of the horizon has no room to matter, and only error truncation, which changes the training objective, still improves on the baseline.
+
+\subsection{Mean Horizon versus Per-Sample Assignment}
+\label{sec:disc-assignment}
+
+The Lyapunov-mean method combines two ideas: a mean horizon derived from the maximal Lyapunov exponent and a per-sample assignment derived from the local FTLE. The results separate them clearly. The randomized control LMR performs as well as LM on all systems except, weakly, on Lorenz-63 (Section~\ref{sec:results-lmr}), and neither wider horizon ranges nor an inverted mapping make the FTLE-based assignment consistently useful (Section~\ref{sec:results-ftle-diagnostics}). The diagnostics locate the reason in the systems rather than only in the FTLE: even an oracle that chooses the best fixed-horizon model for every state gains at most 9\% over the best single horizon. On the tested systems, the useful information in the Lyapunov spectrum is therefore its global time scale, not its local variation.
+
+\subsection{Longer Training versus Horizon Choice}
+\label{sec:disc-training-length}
+
+The equal-budget regime compares one adaptive model with a sweep of ten 20-epoch models, so the adaptive model trains for considerably longer: 110 to 216 epochs for LM (Section~\ref{sec:lm}) and about 110 epochs for ET (Section~\ref{sec:et}). At equal training length, LM no longer beats the best fixed-horizon model and is slightly worse than it (Section~\ref{sec:results-lm}), and on the Santa Fe laser, even LS, which uses no information about the dynamics, beats the grid search (Section~\ref{sec:santafe-results}). Part of the equal-budget gain is therefore a gain from spending the budget on a single model rather than on the search, and the experiments do not show how much of it is due to the Lyapunov-based horizon itself. A fixed-horizon model at $T_{\mathrm{base}}$ trained with the full budget $B$ would separate the two effects; it is not part of the experiments reported here. The Lyapunov rule nevertheless has a practical value that does not depend on this control: it provides a horizon without a search, and its base horizon lies in the same range of Lyapunov times as the 200-epoch optima of both Lorenz systems (Section~\ref{sec:results-horizons}).
+% TODO: add the equal-budget control (fixed horizon T_base trained with budget B) if time permits.
+
+\subsection{Error Truncation: Tolerance or Curriculum?}
+\label{sec:disc-et}
+
+In normalized coordinates, the knee hardly varies between the tested systems, and a constant tolerance of $0.7$ is better than the knee on every tested Lorenz-96 forcing. The experiments therefore do not support the FSLE rule over a constant tolerance. For Lorenz-63 and Rössler, the tolerance comes from the empirically chosen fallback, which fails on Lorenz-63 at the larger timesteps, although a smaller tolerance would have worked there. Finally, on these two systems, the errors of the trained models stay below the tolerance within ten steps, so truncation acts mostly early in training. The gain may therefore come from the implicit curriculum rather than from truncating individual rollouts; a schedule that reproduces the growth of the training horizon without per-sample truncation would be needed to separate the two. Before training on Rössler, we expected no gain from ET, since its FSLE has no knee and the tolerance rarely truncates the rollouts of a trained model; the improvement of 10-21\% contradicts this expectation and again points to the implicit curriculum early in training, rather than to the knee, as the source of the gain.
+
+\subsection{Limitations and Threats to Validity}
+\label{sec:limitations}
+
+Beyond the method-specific points above, several aspects of the experimental design limit the conclusions.
+\begin{itemize}
+    \item \textbf{Validation reuse.} On the simulated systems, there is no separate test split: the fixed-horizon optimum $T^*$ is selected on the validation split, VS selects its checkpoint on it, and all errors are reported on it. Selecting $T^*$ on the reporting data favors the baseline, so the comparison is conservative for the adaptive methods that do not use the validation split, but the errors of VS and of the selected fixed-horizon models are optimistic. The FSLE of ET is also computed from states of the validation trajectory, although with the true equations rather than with the data.
+    \item \textbf{One trajectory per configuration.} Each system and timestep uses a single simulated trajectory, and the 20 seeds vary only the initialization of the model. The sign tests therefore measure the variability over training runs, not over data.
+    \item \textbf{Empirically chosen constants.} The Lyapunov fraction $\gamma = 0.45$ and the fallback tolerance $\theta = 0.7$ were chosen empirically (Sections~\ref{sec:lm} and~\ref{sec:et}), and their choice is not charged to the budget.
+    \item \textbf{Scope of systems and models.} All simulated systems have at most ten dimensions, the model is a small MLP, and the horizons are limited to $T_{\max} = 10$, except in the extended ET experiment, whose longest training rollout of 30 steps exceeds the gap of 10 steps between the training and validation splits.
+    \item \textbf{Budget accounting.} Compute is measured in rollout steps, and validation passes are not charged. On the Santa Fe laser, VS is not capped by the budget (Section~\ref{sec:santafe-methods}).
+\end{itemize}
+
+\paragraph{Santa Fe laser.}
 The laser is a single, low-dimensional, and comparatively regular data set, and the test split covers only about 1\,500 samples, i.e., a handful of collapses. We tested only the equal-budget regime, without 200-epoch fixed-horizon models and without the randomized control LMR, so the role of the sample-wise assignment remains open here. The estimates of the local instability and of the FSLE from neighbouring states are noisy, their cost is not negligible for small data sets, and their parameters (number of neighbours, Theiler window, window length) were not tuned.
 
-\section{Conclusion}
+\newpage
 
-We studied whether the training horizon for forecasting chaotic dynamical systems can be chosen from the dynamics of the system instead of by a grid search. First, we showed that the optimal horizon depends on the task considered and the available compute budget. Treating optimal horizons as a function of computational resources, we developed a rule that sets the training horizon without training and validating a set of fixed models, relying on the estimate of the system's maximal Lyapunov exponent and a single Lyapunov fraction $\gamma$ shared by all systems. Horizons that this method yields overlap to a large extent with the horizons chosen by cross-validation of the fixed models, which represent the commonly used approach and form our baseline.
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
 
+\subsection{Conclusion}
+
+We studied whether the training horizon for forecasting chaotic dynamical systems can be chosen from the dynamics of the system instead of by a grid search.
+
+\paragraph{RQ1: Lyapunov-based horizon.}
+First, we showed that the optimal horizon depends on the task considered and the available compute budget. Treating optimal horizons as a function of computational resources, we developed a rule that sets the training horizon without training and validating a set of fixed models, relying on the estimate of the system's maximal Lyapunov exponent and a single Lyapunov fraction $\gamma$ shared by all systems. Horizons that this method yields overlap to a large extent with the horizons chosen by cross-validation of the fixed models, which represent the commonly used approach and form our baseline. Under an equal budget, a single model trained around this horizon matches or outperforms the best model of the grid search in the multi-step error on both Lorenz systems and on the capacity-limited Rössler setup, and it extends the valid prediction time; part of this gain comes from training one model for longer instead of ten short ones (Section~\ref{sec:disc-training-length}).
+
+\paragraph{RQ2: Per-sample assignment.}
 We also tried to incorporate the information about local instability into training by mapping finite-time Lyapunov exponents to sample-wise horizons. However, this approach did not show a consistent improvement in the dynamical systems considered, giving similar results to its variant with randomized mapping. Diagnostics show why: even an oracle choice of the horizon for every sample improves on the best single horizon by at most 9\%, and on Lorenz-63, the FTLE does not correlate with the error of the trained model at all.
 
+\paragraph{RQ3: Error truncation.}
 Finally, we let the model itself decide how far each sample is rolled out, by truncating the rollout loss once the forecast error exceeds a tolerance derived from the finite-size Lyapunov exponent. This error-truncated training needs no search over the horizon and no per-system tuning of the tolerance, makes long training horizons usable where fixed-horizon training collapses, and is the only method that significantly improves on the fixed-horizon baseline on the Rössler system. Its weakness lies in systems whose finite-size Lyapunov exponent has no knee, where the tolerance has to fall back to a default value taken from a tolerance sweep on Lorenz-96, and the experiments do not show that the knee rule is better than such a constant tolerance.
 
+\paragraph{RQ4: Measured data.}
 On a measured signal, the Santa Fe laser, both approaches can be used without the governing equations: the local instability and the finite-size Lyapunov exponent are estimated from neighbouring states of the recording, at a cost that is charged to the budget. Under an equal budget, every adaptive method beats the best model of the fixed-horizon sweep once the budget covers horizons of five or more steps (all except the FTLE-weighted loss already from three), and halves its error at the largest budget. On this data set, however, the gain comes from spending the budget on a single, longer-trained model rather than from the dynamics-based horizon choice, which does not outperform the validation-guided search, a method that is not capped by the budget; at the smallest budgets, the cost of the estimates outweighs their benefit.
 
-\section{Future Work}
+\subsection{Future Work}
 
 The diagnostics of Section~\ref{sec:results-ftle-diagnostics} suggest that the sample-wise horizon has little room for improvement on the tested systems: even an oracle assignment gains at most 9\%. Systems with strongly heterogeneous predictability, on which this oracle gain is larger, are needed to test whether a better measure of local instability, e.g., the instantaneous expansion rate, can exploit it.
 
@@ -935,3 +1127,4 @@ L_m = \alpha \, \mathrm{MSE}(\hat{\mathbf{x}}_{m+1}, \mathbf{x}_{m+1}) + (1 - \a
 and the training loss is its mean over the samples of a batch. Here, $\alpha = 0.25$ is the strength of the one-step anchor. A larger $\alpha$ prioritizes accurate local dynamics.
 
 \end{document}
+
