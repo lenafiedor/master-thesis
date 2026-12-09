@@ -68,25 +68,45 @@ Overall, the results suggest that deriving the training horizon, or the error at
     \toprule
     Symbol & Meaning \\
     \midrule
-    $\mathbf{x}_m$ & state at step $m$ of a trajectory; initial state of sample $m$ \\
+    \multicolumn{2}{l}{\emph{Systems, data, and model}} \\
     $d$ & dimension of the system \\
     $\delta t$ & integration step of RK4 ($0.01$) \\
     $\Delta t$ & model timestep \\
-    $\tau = \Delta t \cdot T$ & physical time spanned by a rollout of $T$ steps \\
+    $\mathbf{x}_m$ & state at step $m$ of a trajectory, i.e., the initial state of training sample $m$ \\
+    $\hat{\mathbf{x}}_{m+j}$ & forecast of $\mathbf{x}_{m+j}$ after $j$ model steps from $\mathbf{x}_m$ \\
+    $g_\phi$ & forecasting model with parameters $\phi$ \\
+    $N$ & number of states in the training split \\
+    $h$ & length of the delay window (Santa Fe) \\
+    \midrule
+    \multicolumn{2}{l}{\emph{Horizons and budget}} \\
     $T$ & training horizon (number of model steps) \\
-    $T_{\mathrm{val}}$ & validation horizon \\
+    $\tau = \Delta t \cdot T$ & physical time spanned by a rollout of $T$ steps \\
+    $j$ & step within a rollout, $j = 1, \dots, T$ \\
     $T_{\max}$ & largest training horizon ($10$ unless stated otherwise) \\
-    $T^*$, $T^*_{\mathrm{all}}$ & best fixed horizon of the grid search; for the pooled error \\
+    $T_{\mathrm{val}}$ & validation horizon \\
+    $T^*$ & best fixed horizon of the grid search \\
+    $T^*_{\mathrm{T1}}$, $T^*_{\mathrm{all}}$ & $T^*$ selected on the error at $T_{\mathrm{val}} = 1$; pooled over all $T_{\mathrm{val}}$ \\
+    $T^*_{20}$, $T^*_{200}$ & $T^*$ after 20 and after 200 training epochs \\
+    $B$ & compute budget in rollout steps \\
+    \midrule
+    \multicolumn{2}{l}{\emph{Adaptive methods}} \\
     $T_{\mathrm{base}}$ & Lyapunov-based base horizon of LM and WL \\
-    $T_m$, $t^*_m$ & per-sample training horizon of LM and of ET \\
+    $\gamma$ & Lyapunov fraction \\
+    $T_m$, $\tilde T_m$ & per-sample training horizon of LM; the same horizons permuted across samples (LMR) \\
+    $T_{\mathrm{VS}}$ & horizon selected by VS \\
+    $\tilde w_{m,j}$ & normalized loss weight of step $j$ of sample $m$ (WL) \\
+    $e_m(j)$ & forecast error of sample $m$ at step $j$ (ET) \\
+    $\theta$ & error tolerance of ET \\
+    $T^{\mathrm{ET}}_m$, $\bar T^{\mathrm{ET}}$ & per-sample training horizon of ET, recomputed in every batch; its mean \\
+    \midrule
+    \multicolumn{2}{l}{\emph{Lyapunov exponents}} \\
     $\lambda_{\max}$, $\hat\lambda_{\max}$ & maximal Lyapunov exponent and its estimate \\
     $\lambda^{\mathrm{loc}}_i$ & local Lyapunov exponents \\
+    $W$ & window of the FTLE in model steps \\
+    $M_W$, $\sigma_{\max}$ & tangent map of the flow over $W$ steps; its largest singular value \\
     $\Lambda_W$, $\Lambda_m$ & finite-time Lyapunov exponent over $W$ steps; of sample $m$ \\
+    $\bar\Lambda$ & mean neighbor divergence of Santa Fe, used in place of $\hat\lambda_{\max}$ \\
     $\lambda(\delta)$ & finite-size Lyapunov exponent at perturbation size $\delta$ \\
-    $\gamma$ & Lyapunov fraction \\
-    $\theta$ & error tolerance of ET \\
-    $B$ & compute budget in rollout steps \\
-    $N$ & number of states in the training split \\
     \bottomrule
   \end{tabular}
 }
@@ -353,7 +373,7 @@ The baseline is the grid search over fixed training horizons that the adaptive m
 
 For each training horizon $T \in \{1, \dots, 10\}$, we trained 20 MLPs with fixed seeds, (1) for 20 epochs and (2) for 200 epochs, and validated them at the same horizon values $T_{\mathrm{val}}$. The MSE obtained for each $T_{\mathrm{val}}$ is used as an evaluation metric.
 
-Based on cross-validation performance, we report two horizon values for which the median MSE was minimal: (1) validated only at $T_{\mathrm{val}} = 1$ and (2) across all $T_{\mathrm{val}}$. We denote the latter by $T^*_{\mathrm{all}}$ and, where the training length matters, the optima after 20 and 200 epochs by $T^*_{20}$ and $T^*_{200}$. This is our baseline for comparison with the adaptive horizon models.
+Based on cross-validation performance, we report two horizon values for which the median MSE was minimal: (1) validated only at $T_{\mathrm{val}} = 1$ and (2) across all $T_{\mathrm{val}}$. We denote them by $T^*_{\mathrm{T1}}$ and $T^*_{\mathrm{all}}$ and, where the training length matters, the optima after 20 and 200 epochs by $T^*_{20}$ and $T^*_{200}$. This is our baseline for comparison with the adaptive horizon models.
 
 \subsection{Compute Budget and Training Regimes}
 \label{sec:regimes}
@@ -399,7 +419,7 @@ The adaptive methods described in the following subsections differ mainly in how
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\textwidth]{figs/horizon_schematic_overview.pdf}
-    \caption{Schematic evolution of the training horizon in the adaptive methods (illustrative curves, not measured). (a)~LS increases $T$ by one every 20 epochs up to $T_{\max}$ (dashed). (b)~VS runs a curriculum, caches one candidate per horizon (circles), restores the best one (filled), and trains at its horizon $T^*$ for the remaining epochs (green). (c)~LM and LMR assign every sample a horizon in $[T_{\mathrm{base}} - 1, T_{\mathrm{base}} + 1]$ (band) before training. (d)~WL rolls out all samples for $T_{\mathrm{base}}$ steps, but later rollout steps receive smaller loss weights (shading: mean weight of step $j$ over the samples, darker is larger). (e)~In ET, the per-sample horizon $t^*_m$ grows as the forecast error of the model decreases (line: mean $\bar t^*$; band: 10-90\% of samples).}
+    \caption{Schematic evolution of the training horizon in the adaptive methods (illustrative curves, not measured). (a)~LS increases $T$ by one every 20 epochs up to $T_{\max}$ (dashed). (b)~VS runs a curriculum, caches one candidate per horizon (circles), restores the best one (filled), and trains at its horizon $T_{\mathrm{VS}}$ for the remaining epochs (green). (c)~LM and LMR assign every sample a horizon in $[T_{\mathrm{base}} - 1, T_{\mathrm{base}} + 1]$ (band) before training. (d)~WL rolls out all samples for $T_{\mathrm{base}}$ steps, but later rollout steps receive smaller loss weights (shading: mean weight of step $j$ over the samples, darker is larger). (e)~In ET, the per-sample horizon $T^{\mathrm{ET}}_m$ grows as the forecast error of the model decreases (line: mean $\bar T^{\mathrm{ET}}$; band: 10-90\% of samples).}
     \label{fig:horizon-schematic-overview}
 \end{figure}
 
@@ -416,7 +436,7 @@ Table~\ref{tab:methods-overview} summarizes which information each method uses a
     Method & Training horizon & Information & Precomputation & Regimes \\
     \midrule
     LS & global, staircase from $1$ to $T_{\max}$ & none & none & both (coincide) \\
-    VS & global, curriculum, then selected $T^*$ & validation error & none & equal length \\
+    VS & global, curriculum, then selected $T_{\mathrm{VS}}$ & validation error & none & equal length \\
     LM & per sample, around $T_{\mathrm{base}}$ & MLE, FTLE & FTLEs & both \\
     LMR & per sample, permuted LM horizons & MLE & FTLEs & equal length \\
     WL & global $T_{\mathrm{base}}$, FTLE-based step weights & MLE, FTLE & FTLEs & equal length \\
@@ -448,13 +468,13 @@ The horizon should therefore grow during training, but stop growing once longer 
 Training starts at a horizon of one, and at every stage the training loss is the MSE averaged over the $T$ steps of the rollout at the current horizon. After each epoch, the model is evaluated on the validation split using the MSE averaged uniformly over the steps of a single 10-step rollout (i.e., the validation error at $T_{\mathrm{val}} = 10$). Note that this score weights all steps equally and therefore differs slightly from the error pooled over $T_{\mathrm{val}} = 1, \dots, 10$ used for reporting (Section~\ref{sec:reporting}), which gives more weight to early steps. The score is smoothed with a moving average over the last three epochs at the current horizon. A stage (one value of $T$) lasts at least five and at most twenty epochs. After the minimum duration, a stage ends once the smoothed score has failed to improve by more than 1\% (relative to its best value within the stage) for three consecutive epochs. At each stage boundary, the current parameters and the smoothed score are cached as the single candidate for that horizon, and $T$ is increased by one. The optimizer state is kept across changes of $T$.
 
 \paragraph{Selection and training phase.}
-When the stage at $T_{\max} = 10$ ends, the candidate with the lowest cached score is selected (ties are resolved in favor of the larger horizon), its parameters are restored, and training continues at the selected horizon until the total of 200 epochs is reached.
+When the stage at $T_{\max} = 10$ ends, the candidate with the lowest cached score is selected (ties are resolved in favor of the larger horizon), its parameters are restored, and training continues at the selected horizon $T_{\mathrm{VS}}$ until the total of 200 epochs is reached.
 Both phases are illustrated in Figure~\ref{fig:horizon-schematic-vs}.
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\textwidth]{figs/horizon_schematic_vs.pdf}
-    \caption{Schematic of validation-guided horizon search (illustrative). Top: training horizon over epochs. Each curriculum stage lasts between 5 and 20 epochs and ends when the smoothed validation score stalls; at every stage boundary, one candidate is cached (circles). After the stage at $T_{\max}$, the candidate with the lowest score (filled) is restored and training continues at its horizon $T^*$. Bottom: smoothed validation MSE at $T_{\mathrm{val}} = 10$, with the cached candidate scores labeled by their horizon.}
+    \caption{Schematic of validation-guided horizon search (illustrative). Top: training horizon over epochs. Each curriculum stage lasts between 5 and 20 epochs and ends when the smoothed validation score stalls; at every stage boundary, one candidate is cached (circles). After the stage at $T_{\max}$, the candidate with the lowest score (filled) is restored and training continues at its horizon $T_{\mathrm{VS}}$. Bottom: smoothed validation MSE at $T_{\mathrm{val}} = 10$, with the cached candidate scores labeled by their horizon.}
     \label{fig:horizon-schematic-vs}
 \end{figure}
 
@@ -622,21 +642,21 @@ LM and WL derive the horizon of a sample from the dynamics of the true system be
 \paragraph{Per-sample truncation.}
 Every sample $m$ is rolled out auto-regressively for up to $T_{\max} = 10$ steps. At step $j$, the forecast error is measured in the normalized coordinates as
 \[
-e_m(j) = \sqrt{\frac{1}{d} \left\| \hat{\mathbf{x}}_{m,j} - \mathbf{x}_{m,j} \right\|^2},
+e_m(j) = \sqrt{\frac{1}{d} \left\| \hat{\mathbf{x}}_{m+j} - \mathbf{x}_{m+j} \right\|^2},
 \]
 where $d$ is the dimension of the system. The training horizon of the sample is the first step at which the error exceeds a tolerance $\theta$,
 \[
-t^*_m = \min\left( \{ j : e_m(j) > \theta \} \cup \{ T_{\max} \} \right),
+T^{\mathrm{ET}}_m = \min\left( \{ j : e_m(j) > \theta \} \cup \{ T_{\max} \} \right),
 \]
-and its loss is the MSE averaged over steps $1, \dots, t^*_m$ (the step that exceeds the tolerance is included). The batch loss is the mean over samples. The truncation decision is computed from detached errors, so no gradient flows through $t^*_m$, and the rollout of a batch stops as soon as every sample in it has been truncated.
+and its loss is the MSE averaged over steps $1, \dots, T^{\mathrm{ET}}_m$ (the step that exceeds the tolerance is included). The batch loss is the mean over samples. The truncation decision is computed from detached errors, so no gradient flows through $T^{\mathrm{ET}}_m$, and the rollout of a batch stops as soon as every sample in it has been truncated.
 
-Unlike LM, the horizon of a sample is not fixed before training. Early in training, the forecast errors are large and most rollouts are truncated after a few steps; as the model improves, its errors stay below $\theta$ for longer and the training horizons grow. ET therefore contains an implicit curriculum that is driven by the model's own accuracy instead of a schedule. We report the mean training horizon $\bar t^*$ of the final epoch.
+Unlike LM, the horizon of a sample is not fixed before training. Early in training, the forecast errors are large and most rollouts are truncated after a few steps; as the model improves, its errors stay below $\theta$ for longer and the training horizons grow. ET therefore contains an implicit curriculum that is driven by the model's own accuracy instead of a schedule. We report the mean training horizon $\bar T^{\mathrm{ET}}$ of the final epoch.
 This mechanism is illustrated in Figure~\ref{fig:horizon-schematic-et}.
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\textwidth]{figs/horizon_schematic_et.pdf}
-    \caption{Schematic of error truncation (illustrative error curves, $\theta = 0.7$). (a)~Forecast error $e_m(j)$ of one sample at three points in training: the rollout is truncated at the first step above the tolerance $\theta$ (markers: steps included in the loss), so $t^*_m$ grows as the one-step error of the model decreases. (b)~Distribution of the per-sample horizon $t^*_m$ over epochs (line: mean $\bar t^*$; band: 10-90\% of samples); the dotted lines mark the epochs shown in~(a).}
+    \caption{Schematic of error truncation (illustrative error curves, $\theta = 0.7$). (a)~Forecast error $e_m(j)$ of one sample at three points in training: the rollout is truncated at the first step above the tolerance $\theta$ (markers: steps included in the loss), so $T^{\mathrm{ET}}_m$ grows as the one-step error of the model decreases. (b)~Distribution of the per-sample horizon $T^{\mathrm{ET}}_m$ over epochs (line: mean $\bar T^{\mathrm{ET}}$; band: 10-90\% of samples); the dotted lines mark the epochs shown in~(a).}
     \label{fig:horizon-schematic-et}
 \end{figure}
 
@@ -684,7 +704,7 @@ Fixed-horizon models are trained at a single horizon $T \in \{1, \dots, 10\}$ fo
 \end{figure}
 
 \paragraph{The optimal horizon depends on the training budget.}
-With longer training, the optimal horizon moves to longer rollouts in almost every configuration (Table~\ref{tab:horizons}, Figure~\ref{fig:optimal-horizon-budget}). After 20 epochs, the error increases steeply beyond $T^*$; after 200 epochs, this rise is much flatter (Figure~\ref{fig:fixed-horizon-curves}). Long-horizon training needs more time to pay off. A finer sweep on Lorenz-63 at $\Delta t = 0.08$ (fixed horizons $T = 1, \dots, 10$, each trained for 15 budgets between 1 and 128 epochs, 10 seeds) shows how the two effects develop (Figure~\ref{fig:epoch-sweep}). $T^*_{\mathrm{all}}$ moves from 3 after one epoch to 5 after four epochs and then stays between 4 and 6 up to 128 epochs; $T^*_{T_{\mathrm{val}}=1}$ stays at 2-3 throughout. What keeps changing is the cost of training beyond the optimum: after 1-3 epochs, the pooled error at $T = 10$ is 11-17 times that at $T^*$; after 128 epochs, they drop to 1.4-1.5. A horizon found with a cheap search therefore does not transfer to a longer training run: training for 200 epochs at the 20-epoch optimum gives a noticeably higher error than at the 200-epoch optimum (Figure~\ref{fig:optimal-horizon-budget}). The optimal horizon is thus a property of the system and of the available compute, which motivates choosing it during training rather than by a separate grid search.
+With longer training, the optimal horizon moves to longer rollouts in almost every configuration (Table~\ref{tab:horizons}, Figure~\ref{fig:optimal-horizon-budget}). After 20 epochs, the error increases steeply beyond $T^*$; after 200 epochs, this rise is much flatter (Figure~\ref{fig:fixed-horizon-curves}). Long-horizon training needs more time to pay off. A finer sweep on Lorenz-63 at $\Delta t = 0.08$ (fixed horizons $T = 1, \dots, 10$, each trained for 15 budgets between 1 and 128 epochs, 10 seeds) shows how the two effects develop (Figure~\ref{fig:epoch-sweep}). $T^*_{\mathrm{all}}$ moves from 3 after one epoch to 5 after four epochs and then stays between 4 and 6 up to 128 epochs; $T^*_{\mathrm{T1}}$ stays at 2-3 throughout. What keeps changing is the cost of training beyond the optimum: after 1-3 epochs, the pooled error at $T = 10$ is 11-17 times that at $T^*$; after 128 epochs, they drop to 1.4-1.5. A horizon found with a cheap search therefore does not transfer to a longer training run: training for 200 epochs at the 20-epoch optimum gives a noticeably higher error than at the 200-epoch optimum (Figure~\ref{fig:optimal-horizon-budget}). The optimal horizon is thus a property of the system and of the available compute, which motivates choosing it during training rather than by a separate grid search.
 
 \begin{figure}[htbp]
   \centering
@@ -715,7 +735,7 @@ The estimated MLE is stable across timesteps and agrees with literature values \
 VS collapses on Rössler at $\Delta t = 0.05$ and on Lorenz-96 (Section~\ref{sec:results-vs}). Wherever it trains successfully, it selects a horizon at least as long as $T^*_{\mathrm{all}}$, and usually longer: on Lorenz-63, the selected horizon grows from 0.45 to 0.68 Lyapunov times with the timestep, whereas the optimum stays between 0.36 and 0.54. This bias follows from the design of the method: the curriculum ends only after 52 to 82 epochs (median over seeds), so a candidate for a longer horizon has been trained for more epochs, and its validation score reflects the extra training time and not only the horizon. On Lorenz-96, the curriculum ends after the minimum stage length at every horizon (52 epochs), so the selected horizon carries no information.
 
 \paragraph{Error truncation.}
-ET does not select a shorter horizon. At the end of training, its mean training horizon $\bar t^*$ is practically $T_{\max}$ on Rössler and Lorenz-63, and it falls clearly below $T_{\max}$ only on Lorenz-96 at the two larger timesteps ($\bar t^* = 9.5$ and $9.1$). Measured in Lyapunov times, ET therefore trains on longer rollouts than LM and VS, up to 2.3 times $T^*_{\mathrm{all}}$. Its tolerance acts mainly early in training, when the forecast errors are still large (Section~\ref{sec:et}). On Lorenz-63 at the larger timesteps, where the optimum is much shorter than $T_{\max}$, this long training horizon makes ET worse than the best fixed-horizon model, as shown in Section~\ref{sec:results-et}.
+ET does not select a shorter horizon. At the end of training, its mean training horizon $\bar T^{\mathrm{ET}}$ is practically $T_{\max}$ on Rössler and Lorenz-63, and it falls clearly below $T_{\max}$ only on Lorenz-96 at the two larger timesteps ($\bar T^{\mathrm{ET}} = 9.5$ and $9.1$). Measured in Lyapunov times, ET therefore trains on longer rollouts than LM and VS, up to 2.3 times $T^*_{\mathrm{all}}$. Its tolerance acts mainly early in training, when the forecast errors are still large (Section~\ref{sec:et}). On Lorenz-63 at the larger timesteps, where the optimum is much shorter than $T_{\max}$, this long training horizon makes ET worse than the best fixed-horizon model, as shown in Section~\ref{sec:results-et}.
 
 \paragraph{Upper bound from the lap duration.}
 For Lorenz-63, the mean lap duration gives an upper bound of about 14, 9, and 7 steps at $\Delta t = 0.05, 0.08, 0.1$ (Section~\ref{sec:lm-idea}, Figure~\ref{fig:lorenz-laps}). All optimal horizons $T^*$ and $T_{\mathrm{base}}$ lie below this bound at every timestep. The horizon selected by VS slightly exceeds it at $\Delta t = 0.1$, and the horizon of ET exceeds it at both larger timesteps, which are exactly the configurations in which ET is worse than the best fixed-horizon model (Section~\ref{sec:results-et}).
@@ -856,12 +876,12 @@ At the two larger timesteps of Lorenz-63, ET is worse than the best fixed-horizo
 Table~\ref{tab:et-tolerance} shows the pooled error of ET trained for 200 epochs with a range of tolerances. Tolerances of the order of the one-step error truncate almost every rollout immediately, and the model ends up close to the solution of a short fixed horizon. Large tolerances never truncate, and ET approaches fixed-horizon training at $T_{\max}$. In between, the error has a clear minimum. On Lorenz-96, the minimum lies at $\theta = 0.7$, just below the knee of the FSLE ($0.88$); at the knee itself, ET is within noise of the best fixed-horizon model. On Rössler, the minimum is flat, and the fallback tolerance lies inside it: every tolerance from $\theta = 0.3$ ($\Delta t = 0.1$) or $0.7$ ($\Delta t = 0.05$) up to $1.0$ beats the best fixed-horizon model significantly. The best tested values are $\theta = 0.5$ at $\Delta t = 0.1$ and $0.88$ at $\Delta t = 0.05$, about 10 and 1 percentage points better than the fallback; these are 5-seed runs, while the fallback has 20 seeds. On Lorenz-63, the minimum lies at $\theta = 0.3$ at every timestep. The fallback is close to it at $\Delta t = 0.05$ but clearly worse at the two larger timesteps, which explains the failure described above.
 
 \paragraph{Relative tolerance.}
-We also tested a scale-free tolerance that needs no knowledge of the attractor size: a rollout is truncated once its error exceeds $k$ times the batch median of the one-step error ($k = 2, 3, 5, 10$; Lorenz-96 at $\Delta t = 0.1$ and Lorenz-63 at $\Delta t = 0.05$; 5 seeds each). It is worse than the best fixed-horizon model for every $k$, by about 50\% on Lorenz-96 and by 19\% up to a factor of eight on Lorenz-63. Since the threshold scales with the error of the model itself, it does not truncate the rollouts more strongly early in training: the mean training horizon is longest in the first epoch, mostly at or near $T_{\max}$, and then stays there (Lorenz-96, $k \geq 3$) or shrinks (to 4-6 steps for $k = 2, 3$ on Lorenz-63 and to 5 steps for $k = 2$ on Lorenz-96). The relative tolerance thus removes the implicit curriculum of ET, which supports the view that the curriculum is an important part of its gain.
+We also tested a scale-free tolerance that needs no knowledge of the attractor size: a rollout is truncated once its error exceeds $c$ times the batch median of the one-step error ($c = 2, 3, 5, 10$; Lorenz-96 at $\Delta t = 0.1$ and Lorenz-63 at $\Delta t = 0.05$; 5 seeds each). It is worse than the best fixed-horizon model for every $c$, by about 50\% on Lorenz-96 and by 19\% up to a factor of eight on Lorenz-63. Since the threshold scales with the error of the model itself, it does not truncate the rollouts more strongly early in training: the mean training horizon is longest in the first epoch, mostly at or near $T_{\max}$, and then stays there (Lorenz-96, $c \geq 3$) or shrinks (to 4-6 steps for $c = 2, 3$ on Lorenz-63 and to 5 steps for $c = 2$ on Lorenz-96). The relative tolerance thus removes the implicit curriculum of ET, which supports the view that the curriculum is an important part of its gain.
 
 \input{tables/table_et_forcing}
 
 \paragraph{Does the knee predict the tolerance?}
-Among the benchmark systems, only Lorenz-96 has a knee, and the rule was formulated after the tolerance sweep on this system. To test it on systems not used to formulate it, we varied the forcing of Lorenz-96 (Table~\ref{tab:et-forcing}), with the predictions fixed before training. The forcing changes the Lyapunov time substantially, while the knee stays almost the same in normalized coordinates. If the tolerance is set by the error size at which growth saturates, the best tolerance should not change with the forcing; if it is set by a time scale, it should shrink as the Lyapunov time decreases. In the pooled error, the best tolerance is $\theta = 0.7$ for every forcing, and it beats the best fixed-horizon model significantly for $F = 8$, $10$, and $16$. In the error at $T_{\mathrm{val}} = 10$, in which the predictions were originally formulated, the best tolerance is $0.88$ for $F \geq 8$ and $0.7$ for $F = 6$; the conclusion that the best tolerance does not shrink with the Lyapunov time holds in both measures. The best tolerance therefore does not follow the Lyapunov time, but the training horizon it produces does: $\bar t^*$ falls from 9.4 to 3.8 steps as the Lyapunov time falls from 16.4 to 3.2 steps. A fixed error tolerance thus adapts the training horizon to the time scale of the system by itself. The tolerance is a property of how errors saturate, not of how fast they grow. The knee rule itself, however, is not confirmed: $\theta = 0.88$ is never the best tested value. It lies one grid step above the optimum and beats the best fixed-horizon model significantly only for $F = 16$.
+Among the benchmark systems, only Lorenz-96 has a knee, and the rule was formulated after the tolerance sweep on this system. To test it on systems not used to formulate it, we varied the forcing of Lorenz-96 (Table~\ref{tab:et-forcing}), with the predictions fixed before training. The forcing changes the Lyapunov time substantially, while the knee stays almost the same in normalized coordinates. If the tolerance is set by the error size at which growth saturates, the best tolerance should not change with the forcing; if it is set by a time scale, it should shrink as the Lyapunov time decreases. In the pooled error, the best tolerance is $\theta = 0.7$ for every forcing, and it beats the best fixed-horizon model significantly for $F = 8$, $10$, and $16$. In the error at $T_{\mathrm{val}} = 10$, in which the predictions were originally formulated, the best tolerance is $0.88$ for $F \geq 8$ and $0.7$ for $F = 6$; the conclusion that the best tolerance does not shrink with the Lyapunov time holds in both measures. The best tolerance therefore does not follow the Lyapunov time, but the training horizon it produces does: $\bar T^{\mathrm{ET}}$ falls from 9.4 to 3.8 steps as the Lyapunov time falls from 16.4 to 3.2 steps. A fixed error tolerance thus adapts the training horizon to the time scale of the system by itself. The tolerance is a property of how errors saturate, not of how fast they grow. The knee rule itself, however, is not confirmed: $\theta = 0.88$ is never the best tested value. It lies one grid step above the optimum and beats the best fixed-horizon model significantly only for $F = 16$.
 
 \paragraph{Training beyond $\mathbf{T_{\max} = 10}$.}
 For Lorenz-63 at the smallest timestep and for Rössler, $T^*_{\mathrm{all}}$ lies at the boundary of the search range. We therefore also trained fixed-horizon models at $T = 12, 15, 20, 30$ and ET with $T_{\max} = 30$ ($\theta = 0.3, 0.7, 1.0$), 20 seeds each, for 200 epochs, and evaluated them by the MSE averaged over rollouts of $H = 10$, 20, and 30 steps. On Rössler, the boundary is real: fixed-horizon training at $T = 20$ beats $T = 10$ already in the 10-step error. ET with $T_{\max} = 30$ and $\theta = 0.7$ beats the best fixed horizon of the extended grid at every timestep and every $H$. On Lorenz-63, fixed-horizon training collapses at $T = 30$, whereas ET with the same $T_{\max}$ trains stably. Over 30-step rollouts, ET beats the best fixed horizon for all three tolerances. Over 10-step rollouts, however, only $\theta = 0.3$ matches it, whereas the fallback $\theta = 0.7$ is 76\% worse. Per-sample truncation thus makes long training horizons usable where fixed-horizon training fails, but on Lorenz-63, the tolerance decides whether this costs short-term accuracy.
@@ -936,7 +956,7 @@ We use data set A of the Santa Fe time series competition \cite{weigend_time_199
 The recording has 10\,093 samples. It is split chronologically into a training (70\%), a validation (15\%), and a test split (15\%), i.e., 7\,065, 1\,514 and 1\,514 samples, and normalized with the scalar mean and standard deviation of the training split. Unlike for the simulated systems, the validation split is used during training: every model keeps the parameters of the epoch with the lowest validation loss. All reported errors are therefore computed on the test split, which no model sees during training or selection.
 
 \paragraph{Delay embedding.}
-The laser is observed through a single scalar. Following Takens' embedding theorem \cite{takens_detecting_1981}, we represent the state by a window of the $h = 8$ most recent samples, $\mathbf{x}_t = (s_{t-7}, \dots, s_t)$. The model is the same $3 \times 10$ residual MLP as for the Lorenz systems, but it predicts only the next sample $s_{t+1}$; the next state is obtained by shifting the window and appending the prediction, so the rollout is auto-regressive as before. The training loss and all error measures are computed on the predicted samples only, not on the entries of the window that are copied from the input. One model step is one recorded sample ($\Delta t = 1$).
+The laser is observed through a single scalar. Following Takens' embedding theorem \cite{takens_detecting_1981}, we represent the state by a window of the $h = 8$ most recent samples, $\mathbf{x}_m = (s_{m-7}, \dots, s_m)$. The model is the same $3 \times 10$ residual MLP as for the Lorenz systems, but it predicts only the next sample $s_{t+1}$; the next state is obtained by shifting the window and appending the prediction, so the rollout is auto-regressive as before. The training loss and all error measures are computed on the predicted samples only, not on the entries of the window that are copied from the input. One model step is one recorded sample ($\Delta t = 1$).
 
 \subsection{Adapting the Methods to Measured Data}
 \label{sec:santafe-methods}
@@ -946,12 +966,12 @@ Without equations, the local instability of a state has to be estimated from the
 \[
 \Lambda_m = \frac{1}{kW} \sum_{i=1}^{k} \ln \frac{\left\| \mathbf{x}_{m+W} - \mathbf{x}_{n_i+W} \right\|}{\left\| \mathbf{x}_m - \mathbf{x}_{n_i} \right\|},
 \]
-which replaces the FTLE of Eq.~\eqref{eq:ftle} in LM and WL. Its mean over the training split, $\hat\lambda = 0.040$ per sample, replaces the MLE estimate in the base horizon (Eq.~\eqref{eq:t-base}). With $\gamma = 0.45$, the base horizon would be 11 samples, so it is clipped to the largest horizon of the budget (see below) at every budget. The divergence of neighbors mixes the growth of the error with the noise of the measurement and with the finite distance of the neighbors, so $\Lambda_m$ is a much rougher estimate than an FTLE computed from the Jacobian.
+which replaces the FTLE of Eq.~\eqref{eq:ftle} in LM and WL. Its mean over the training split, $\bar\Lambda = 0.040$ per sample, replaces the MLE estimate in the base horizon (Eq.~\eqref{eq:t-base}). With $\gamma = 0.45$, the base horizon would be 11 samples, so it is clipped to the largest horizon of the budget (see below) at every budget. The divergence of neighbors mixes the growth of the error with the noise of the measurement and with the finite distance of the neighbors, so $\Lambda_m$ is a much rougher estimate than an FTLE computed from the Jacobian.
 
 \paragraph{Analog FSLE.}
 The FSLE of ET is estimated in the same spirit, from pairs of analogs, i.e., pairs of similar states at different times in the recording \cite{boffetta_predictability_2002}. We take 2\,000 reference states of the training split, pair each with its 5 nearest neighbors outside the Theiler window, and follow the separation of each pair, measured as the RMSE between the two delay windows in normalized units, for 400 samples. The FSLE $\lambda(\delta)$ is then computed from the times at which the separations first cross the thresholds $\delta_n$, as in Section~\ref{sec:et}. Since the analogs start at a finite distance, the smallest threshold is the 25th percentile of the initial separations instead of a value close to zero, and the plateau of $\lambda(\delta)$ at small $\delta$ takes the role of $\lambda_{\max}$.
 
-The analog FSLE has a plateau of $\lambda \approx 0.022$ per sample, i.e., a Lyapunov time of about 46 samples, and saturates at an RMSE of $1.33$, close to the value of $\sqrt{2}$ expected for independent states (Figure~\ref{fig:santafe}b). It does not drop below $0.75\,\lambda_{\max}$ before saturation, so it has no knee, and ET uses the fallback tolerance $\theta = 0.7$. The plateau is about half of the mean neighbor divergence $\hat\lambda$: the two estimates use different windows and distances, and both are affected by noise. By either estimate, a ten-step rollout covers only 0.2 to 0.4 Lyapunov times, similar to the Rössler system (Table~\ref{tab:horizons}).
+The analog FSLE has a plateau of $\lambda \approx 0.022$ per sample, i.e., a Lyapunov time of about 46 samples, and saturates at an RMSE of $1.33$, close to the value of $\sqrt{2}$ expected for independent states (Figure~\ref{fig:santafe}b). It does not drop below $0.75\,\lambda_{\max}$ before saturation, so it has no knee, and ET uses the fallback tolerance $\theta = 0.7$. The plateau is about half of the mean neighbor divergence $\bar\Lambda$: the two estimates use different windows and distances, and both are affected by noise. By either estimate, a ten-step rollout covers only 0.2 to 0.4 Lyapunov times, similar to the Rössler system (Table~\ref{tab:horizons}).
 
 \paragraph{Budgets.}
 We vary the budget instead of fixing it at the cost of one sweep. The budget $B(T_B)$ is the cost of the 20-epoch fixed-horizon sweep over $T = 1, \dots, T_B$ (Section~\ref{sec:regimes}), for $T_B = 1, \dots, 10$, and each adaptive method is trained with $T_{\max} = T_B$. Every configuration is trained with 20 seeds, and evaluated against the best fixed-horizon model $T^*$ of the same sweep, at $T_{\mathrm{val}} = 1, \dots, 10$. The pooled error of a seed is its MSE averaged over the ten validation horizons. LS and VS train for $20\,T_B$ epochs. For LS, this is exactly the budget of the sweep. VS is not capped by the rollout-step budget: after its curriculum, it trains at the selected horizon for the remaining epochs, so it can use more rollout steps than the sweep when it selects a horizon close to $T_B$.
@@ -1000,7 +1020,7 @@ From $T_B = 3$ on, every method except WL beats the best fixed-horizon model on 
 At the smallest budgets, the precomputation decides the outcome. ET is 73\% worse than the fixed-horizon model at $T_B = 1$, where the FSLE leaves it only 7 epochs, but better from $T_B = 2$ on. LM is 88\% worse at $T_B = 2$, where the neighbor divergence takes 65\% of the budget, and better from $T_B = 3$ on. WL suffers most: it rolls out ten steps even when the budget only pays for a sweep up to $T_B = 2$ or 3, and trains for 3 and 9 epochs. LS and VS, which need no precomputation, are the only methods that never lose to the baseline.
 
 \paragraph{Where does the gain come from?}
-The fixed-horizon models of the sweep are trained for 20 epochs each, whereas the adaptive models spend the whole budget on one model and train for about 110 (LM, WL, ET) or 200 epochs (LS, VS) at $T_B = 10$. On the laser, a single model trained longer is better than any of the short runs of the sweep, regardless of how its horizon is chosen: even LS, the weakest method on the simulated systems, beats the baseline. The comparison thus confirms the premise of the equal-budget regime: spending the budget of a grid search on one adaptive model is better than spending it on the search. It does not show that the Lyapunov-based horizon or the FSLE-based tolerance are better than simpler schedules on this data set: LM and ET are not better than VS, which uses no information about the dynamics, although VS may use more than the budget (Section~\ref{sec:santafe-methods}). Since the base horizon of LM is clipped to $T_B$ at every budget, LM trains essentially at the longest horizon of the budget, and so does ET, whose final mean training horizon is $\bar t^* = 9.75$ at $T_B = 10$.
+The fixed-horizon models of the sweep are trained for 20 epochs each, whereas the adaptive models spend the whole budget on one model and train for about 110 (LM, WL, ET) or 200 epochs (LS, VS) at $T_B = 10$. On the laser, a single model trained longer is better than any of the short runs of the sweep, regardless of how its horizon is chosen: even LS, the weakest method on the simulated systems, beats the baseline. The comparison thus confirms the premise of the equal-budget regime: spending the budget of a grid search on one adaptive model is better than spending it on the search. It does not show that the Lyapunov-based horizon or the FSLE-based tolerance are better than simpler schedules on this data set: LM and ET are not better than VS, which uses no information about the dynamics, although VS may use more than the budget (Section~\ref{sec:santafe-methods}). Since the base horizon of LM is clipped to $T_B$ at every budget, LM trains essentially at the longest horizon of the budget, and so does ET, whose final mean training horizon is $\bar T^{\mathrm{ET}} = 9.75$ at $T_B = 10$.
 
 \newpage
 

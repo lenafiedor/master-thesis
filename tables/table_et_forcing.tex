@@ -1,6 +1,6 @@
 \begin{table}[htbp]
   \centering
-  \caption{Lorenz-96 ($d = 10$, $\Delta t = 0.1$) with different forcings $F$. FSLE quantities in normalized coordinates: maximal Lyapunov exponent $\lambda_{\max}$, Lyapunov time in model steps, and the knee $\delta^*$ where $\lambda(\delta)$ drops to $0.75\,\lambda_{\max}$ (interpolated between grid points; the rule uses the grid value $0.88$ for every $F$). ET columns: relative difference of the pooled error (median MSE over seeds and $T_{\mathrm{val}} = 1, \dots, 10$) to the best 200-epoch fixed-horizon model $T^*_{\mathrm{all}}$; $^{*}$: 95\% seed-bootstrap interval excludes zero; bold: best tolerance. 5 seeds per model (20 for $F = 8$, except $\theta = 0.3$ and $0.5$). $\bar t^*$: mean training horizon in the final epoch at the best tolerance (median over seeds).}
+  \caption{Lorenz-96 ($d = 10$, $\Delta t = 0.1$) with different forcings $F$. FSLE quantities in normalized coordinates: maximal Lyapunov exponent $\lambda_{\max}$, Lyapunov time in model steps, and the knee $\delta^*$ where $\lambda(\delta)$ drops to $0.75\,\lambda_{\max}$ (interpolated between grid points; the rule uses the grid value $0.88$ for every $F$). ET columns: relative difference of the pooled error (median MSE over seeds and $T_{\mathrm{val}} = 1, \dots, 10$) to the best 200-epoch fixed-horizon model $T^*_{\mathrm{all}}$; $^{*}$: 95\% seed-bootstrap interval excludes zero; bold: best tolerance. 5 seeds per model (20 for $F = 8$, except $\theta = 0.3$ and $0.5$). $\bar T^{\mathrm{ET}}$: mean training horizon in the final epoch at the best tolerance (median over seeds).}
   \label{tab:et-forcing}
   \small
   \setlength{\tabcolsep}{3pt}
@@ -8,7 +8,7 @@
     \toprule
     & \multicolumn{3}{c}{FSLE} & & \multicolumn{5}{c}{ET, tolerance $\theta$} & \\
     \cmidrule(lr){2-4}\cmidrule(lr){6-10}
-    $F$ & $\lambda_{\max}$ & $1/(\lambda_{\max}\Delta t)$ & $\delta^*$ & $T^*_{\mathrm{all}}$ & 0.3 & 0.5 & 0.7 & 0.88 & 1.0 & $\bar t^*$ \\
+    $F$ & $\lambda_{\max}$ & $1/(\lambda_{\max}\Delta t)$ & $\delta^*$ & $T^*_{\mathrm{all}}$ & 0.3 & 0.5 & 0.7 & 0.88 & 1.0 & $\bar T^{\mathrm{ET}}$ \\
     \midrule
     6  & 0.61 & 16.4 & 0.66 & 6 & $+137\%^{*}$ & $-7\%$ & $\mathbf{-13\%}$ & $+3\%$ & $+47\%^{*}$ & 9.4 \\
     8  & 1.21 & 8.3  & 0.66 & 4 & $+115\%^{*}$ & $+3\%$ & $\mathbf{-11\%}^{*}$ & $-2\%$ & $+15\%^{*}$ & 8.0 \\
