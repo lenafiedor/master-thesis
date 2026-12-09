@@ -123,21 +123,25 @@ The difficulty of the prediction task strongly depends on the rollout length. Sh
 
 In practice, the training horizon is usually chosen by grid search: a number of fixed-horizon models are trained and cross-validated, and the one with the lowest error over a set of evaluation horizons $T_{\mathrm{val}}$ is selected. To our knowledge, there is no principled way to determine this optimum from the intrinsic properties of the system rather than empirically. We address this gap by relating the training horizon to the maximal Lyapunov exponent of the system and, at a finer scale, to its local predictability.
 
-\subsection{Problem Statement and Research Questions}
+\subsection{Problem Statement}
 
-We identify two limitations of training with a single, fixed horizon.
+Training with a single, fixed horizon has two limitations: the horizon has to be found by a grid search, and the same horizon is used everywhere on the attractor. Deriving the horizon from the dynamics of the system addresses both, but raises two further issues: the error that accumulates in training is the error of the model rather than of the system, and for measured data the dynamics of the system are not known.
 
 \paragraph{Choosing the horizon without a grid search.}
-The optimal training horizon $T^*$ is not a property of the system alone. It depends on the rate of error growth in the system, on modeling choices such as the sampling timestep and the model capacity, and on the task: the available computational budget and the evaluation horizons $T_{\mathrm{val}}$ over which the model is expected to forecast. Changing any of these can shift $T^*$ (as we show in Section~\ref{sec:results-fixed}), so a horizon selected for one setup does not transfer to another, and the search has to be repeated. Each search trains one model per candidate horizon, so its cost grows linearly with the size of the grid, while only one of the trained models is used in the end. We therefore ask whether (i) a suitable horizon can be predicted from intrinsic properties of the system, namely its maximal Lyapunov exponent expressed in units of the timestep, and (ii) a single adaptive model, trained at the cost of one run, can approach the best fixed-horizon model found by grid search.
+The optimal training horizon $T^*$ is not a property of the system alone. It depends on the rate of error growth in the system, on modeling choices such as the sampling timestep and the model capacity, and on the task: the available computational budget and the evaluation horizons $T_{\mathrm{val}}$ over which the model is expected to forecast. Changing any of these can shift $T^*$ (as we show in Section~\ref{sec:results-fixed}), so a horizon selected for one setup does not transfer to another, and the search has to be repeated. Each search trains one model per candidate horizon, so its cost grows linearly with the size of the grid, while only one of the trained models is used in the end. A horizon predicted from intrinsic properties of the system, namely its maximal Lyapunov exponent expressed in units of the timestep, would avoid this search if a single model trained with it can approach the best fixed-horizon model of the grid.
 
 \paragraph{Local instability.}
-Even a well-chosen global horizon assumes that the same horizon is appropriate throughout the trajectory. This assumption is restrictive for chaotic systems, where the local rate of divergence of nearby trajectories, as measured by finite-time Lyapunov exponents (FTLEs), can vary substantially over the state space. Some regions remain predictable over relatively long horizons, while in others errors grow rapidly and the forecast becomes unreliable much sooner. A global horizon is therefore too long in the former, forcing the model to fit essentially unpredictable targets, and too short in the latter, under-using the available predictability. We therefore also ask whether assigning horizons per sample, based on local FTLEs, provides a better training signal than a single global horizon.
+Even a well-chosen global horizon assumes that the same horizon is appropriate throughout the trajectory. This assumption is restrictive for chaotic systems, where the local rate of divergence of nearby trajectories, as measured by finite-time Lyapunov exponents (FTLEs), can vary substantially over the state space. Some regions remain predictable over relatively long horizons, while in others errors grow rapidly and the forecast becomes unreliable much sooner. A global horizon is therefore too long in the former, forcing the model to fit essentially unpredictable targets, and too short in the latter, under-using the available predictability. Assigning the horizon per sample, based on local FTLEs, could avoid both.
 
 \paragraph{Model error instead of system instability.}
-Both questions above derive the horizon from the true system, before any model is trained. The error that accumulates during a training rollout, however, is the error of the model: it is finite, it changes as training progresses, and it need not follow the infinitesimal growth rates described by Lyapunov exponents. We therefore also ask whether the rollout of each sample can be truncated once the model's own forecast error stops carrying an informative training signal, with the error tolerance derived from the finite-size Lyapunov exponent of the system.
+Both approaches above derive the horizon from the true system, before any model is trained. The error that accumulates during a training rollout, however, is the error of the model: it is finite, it changes as training progresses, and it need not follow the infinitesimal growth rates described by Lyapunov exponents. A horizon that follows the model's own forecast error would take this into account: the rollout of each sample is truncated once the error stops carrying an informative training signal, with the error tolerance derived from the finite-size Lyapunov exponent of the system.
 
-\paragraph{Research questions.}
-The thesis addresses the following research questions.
+\paragraph{Measured data.}
+All of the above assumes that the equations of the system are known, so that the Lyapunov exponents can be computed from its Jacobian. For measured data, they have to be estimated from a single recorded trajectory, which is noisy and of limited length.
+
+\subsection{Research Questions}
+
+Each of the four issues above leads to one research question.
 \begin{itemize}
     \item[\textbf{RQ1}] Can the training horizon be set from the maximal Lyapunov exponent of the system, such that a single model trained with the compute of a grid search matches or outperforms the best fixed-horizon model of that search?
     \item[\textbf{RQ2}] Does assigning the horizon per sample according to the local finite-time Lyapunov exponent improve on a single global horizon?
@@ -315,7 +319,7 @@ Related work (Section~\ref{sec:related-work}) either searches the horizon over f
 
 We argue that one does not need to perform a grid search with regard to the prediction horizon on a number of fixed-horizon models, but one could use the same amount of computational resources to train one model with an adaptive technique instead. In this way, the horizon is defined as a function of available resources, and we want to train the best model possible given a finite computation budget as an external constraint.
 
-The optimal horizon depends on the task and the goals of the model, which are given externally. Therefore, we report two evaluation scopes: (1) the one-step error ($T_{\mathrm{val}}=1$), which follows the conventions in the existing literature, and (2) the error pooled over the validation horizons $T_{\mathrm{val}} = 1, \dots, 10$, which measures an averaged multi-step rollout quality.
+The optimal horizon depends on the task and the goals of the model, which are given externally. Therefore, we report two evaluation scopes: (i) the one-step error ($T_{\mathrm{val}}=1$), which follows the conventions in the existing literature, and (ii) the error pooled over the validation horizons $T_{\mathrm{val}} = 1, \dots, 10$, which measures an averaged multi-step rollout quality.
 It is not our main objective to design a model that will achieve state-of-the-art performance on the benchmark chaotic dynamical systems; rather, given an arbitrary set of assumptions and hyperparameters or a limited amount of computational resources, we want to test whether an adaptive approach can match or outperform fixed-horizon models chosen by a grid search.
 
 \subsection{Benchmark Systems and Data}
@@ -371,9 +375,9 @@ The use of an MLP is motivated by the structure of the forecasting problem. The 
 
 The baseline is the grid search over fixed training horizons that the adaptive methods aim to replace.
 
-For each training horizon $T \in \{1, \dots, 10\}$, we trained 20 MLPs with fixed seeds, (1) for 20 epochs and (2) for 200 epochs, and validated them at the same horizon values $T_{\mathrm{val}}$. The MSE obtained for each $T_{\mathrm{val}}$ is used as an evaluation metric.
+For each training horizon $T \in \{1, \dots, 10\}$, we trained 20 MLPs with fixed seeds, for 20 and for 200 epochs, and validated them at the same horizon values $T_{\mathrm{val}}$. The MSE obtained for each $T_{\mathrm{val}}$ is used as an evaluation metric.
 
-Based on cross-validation performance, we report two horizon values for which the median MSE was minimal: (1) validated only at $T_{\mathrm{val}} = 1$ and (2) across all $T_{\mathrm{val}}$. We denote them by $T^*_{\mathrm{T1}}$ and $T^*_{\mathrm{all}}$ and, where the training length matters, the optima after 20 and 200 epochs by $T^*_{20}$ and $T^*_{200}$. This is our baseline for comparison with the adaptive horizon models.
+Based on cross-validation performance, we report the horizon with the lowest median MSE in each of the two evaluation scopes, denoted $T^*_{\mathrm{T1}}$ and $T^*_{\mathrm{all}}$. Where the training length matters, we denote the optima after 20 and 200 epochs by $T^*_{20}$ and $T^*_{200}$. This is our baseline for comparison with the adaptive horizon models.
 
 \subsection{Compute Budget and Training Regimes}
 \label{sec:regimes}
