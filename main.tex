@@ -6,6 +6,7 @@
 \usepackage{booktabs}
 \usepackage{adjustbox}
 \usepackage[section]{placeins}
+\usepackage{url}
 
 \renewcommand{\topfraction}{0.9}
 \renewcommand{\bottomfraction}{0.8}
@@ -136,6 +137,8 @@ We study how the training horizon of neural forecasting models for chaotic syste
     \item \textbf{Empirical evaluation.} On the Rössler, Lorenz-63, and Lorenz-96 systems at several timesteps, the Lyapunov-based horizon matches or outperforms the best model of a grid search in the multi-step error under an equal budget, and it extends the valid prediction time. Most of the gain comes from the Lyapunov-based choice of the mean horizon rather than from the sample-wise assignment, and no horizon choice improves on the baseline when the task is easy enough for every fixed horizon to solve it. Error truncation improves on the baseline even in this case. Across variants of Lorenz-96 whose Lyapunov times differ substantially, a fixed tolerance adapts the training horizon to the time scale of the system by itself, although the knee of the finite-size Lyapunov exponent lies one grid step above the best tested tolerance.
     \item \textbf{Real-world data.} We transfer all methods to a measured signal, the Santa Fe laser, by estimating the local instability and the finite-size Lyapunov exponent from neighboring states of the recording, and charging this estimation to the budget. Under an equal budget, every adaptive method beats the best model of the grid search once the budget covers horizons of five or more steps, and all except the FTLE-weighted loss already from three steps.
 \end{enumerate}
+
+\noindent The code for all experiments is available at \url{https://github.com/lenafiedor/adaptive-temporal-horizon} (Section~\ref{sec:reproducibility}).
 
 \subsection{Thesis Outline}
 
@@ -384,7 +387,7 @@ To test whether the differences between models persist beyond the training and v
 \subsection{Reproducibility}
 \label{sec:reproducibility}
 
-All models of the main experiments are trained and evaluated by a single script of the accompanying code, \texttt{scripts/run\_experiments.sh}. Run without arguments, it trains every model of the three simulated systems described in this section (all timesteps, methods, and both regimes, 20 seeds each) and evaluates them; command-line options restrict it to a part of this grid. Appendix~\ref{app:reproducibility} lists the options and the experiments it does not cover.
+The code of this thesis is available at \url{https://github.com/lenafiedor/adaptive-temporal-horizon}. It is written in Python (version 3.13) and uses PyTorch (version 2.14) for the models, together with NumPy (version 2.5). All models of the main experiments are trained and evaluated by a single script, \texttt{scripts/run\_experiments.sh}. Run without arguments, it trains every model of the three simulated systems described in this section (all timesteps, methods, and both regimes, 20 seeds each) and evaluates them; command-line options restrict it to a part of this grid. Appendix~\ref{app:reproducibility} describes what the script trains.
 
 \newpage
 
@@ -1118,27 +1121,7 @@ The models of the main experiments are trained and evaluated from the root of th
 \begin{verbatim}
 scripts/run_experiments.sh [train] [eval] [options]
 \end{verbatim}
-The two phases run in this order by default. \texttt{train} trains every model of the selected grid; \texttt{eval} evaluates them at $T_{\mathrm{val}} = 1, \dots, 10$ (Section~\ref{sec:reporting}) and computes the 100-step rollouts (500 for Rössler) for the valid prediction time. The options in Table~\ref{tab:run-options} restrict the grid; without them, the script covers all of it. The script is resumable: models and evaluations that already exist are skipped, so an interrupted run can be restarted with the same command.
-
-\begin{table}[htbp]
-  \centering
-  \small
-  \begin{tabular}{@{}lll@{}}
-    \toprule
-    Option & Values & Default \\
-    \midrule
-    \texttt{--systems} & \texttt{lorenz rossler lorenz96} & all \\
-    \texttt{--dt} & \texttt{0.05 0.08 0.1} & all \\
-    \texttt{--methods} & \texttt{fixed ls vs lm lmr wl et} & all \\
-    \texttt{--regimes} & \texttt{budget 200} & both \\
-    \texttt{--seeds} & number of seeds per model group & 20 \\
-    \texttt{--jobs} & number of parallel jobs & 8 \\
-    \texttt{--dry-run} & print the commands without running them & off \\
-    \bottomrule
-  \end{tabular}
-  \caption{Options of \texttt{scripts/run\_experiments.sh}.}
-  \label{tab:run-options}
-\end{table}
+The two phases run in this order by default. \texttt{train} trains every model of the selected grid; \texttt{eval} evaluates them at $T_{\mathrm{val}} = 1, \dots, 10$ (Section~\ref{sec:reporting}) and computes the 100-step rollouts (500 for Rössler) for the valid prediction time. Command-line options, documented in the README of the repository, restrict the grid to selected systems, timesteps, methods, regimes, or numbers of seeds; without them, the script covers all of it. The script is resumable: models and evaluations that already exist are skipped, so an interrupted run can be restarted with the same command.
 
 In the equal-budget regime, the script trains the fixed-horizon sweep $T = 1, \dots, 10$ at 20 epochs per horizon, and LM and ET with the rollout-step budget of this sweep (Section~\ref{sec:budget-based}). In the 200-epoch regime, it trains the fixed-horizon models $T = 1, \dots, 10$ and all adaptive methods for 200 epochs. The script covers the three simulated systems with the $3 \times 10$ network. The $5 \times 5$ Rössler network (Section~\ref{sec:results-rossler-small}) and the Santa Fe laser (Section~\ref{sec:santafe-methods}), whose recording is not part of the repository, are trained with the training command of the code directly.
 
