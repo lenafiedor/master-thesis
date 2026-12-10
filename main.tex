@@ -207,7 +207,7 @@ Chaotic systems exhibit behaviors that become unpredictable with time. To estima
   \qquad \lambda_1 \geq \dots \geq \lambda_d,
 \end{equation}
 
-where $d$ is the dimension of the system, $M(t) = \partial \mathbf{x}(t) / \partial \mathbf{x}(0)$ is the tangent map of the flow, and $\sigma_i$ are the singular values of $M(t)$.
+where $d$ is the dimension of the system, $M(t) = \partial \mathbf{x}(t) / \partial \mathbf{x}(0)$ is the tangent map of the flow, and $\sigma_i$ are the singular values of $M(t)$. By the multiplicative ergodic theorem, these limits exist and take the same values for almost every initial condition \cite{oseledets_multiplicative_1968, eckmann_ergodic_1985}.
 
 To give an intuition, let us imagine a point in phase space that gets perturbed by an infinitesimally small vector $\boldsymbol{\delta}(0)$. The original and the perturbed trajectory separate as
 
@@ -225,19 +225,19 @@ The MLE is a single scalar averaged over the system trajectory, so it carries no
 
 In order to estimate local predictability around a given point on the trajectory, we use local Lyapunov exponents (LLEs). Effectively, LLEs measure short-term perturbation growth in the neighborhood of individual trajectory states. A positive largest LLE indicates local expansion of nearby trajectories and therefore lower local predictability, whereas a negative value indicates local contraction and greater short-term predictability.
 
-LLEs are calculated by evolving small perturbations alongside the system trajectory. At each timestep, the perturbations are propagated using the Jacobian of the system and then orthonormalized by QR decomposition \cite{benettin_lyapunov_1980, dieci_lyapunov_2002}. The local exponents are obtained from the diagonal entries of the resulting upper-triangular matrix $R_m$ of the QR decomposition at step $m$:
+LLEs are calculated by evolving small perturbations alongside the system trajectory. At each timestep, the perturbations are propagated using the Jacobian of the system and then orthonormalized by QR decomposition \cite{benettin_lyapunov_1980, dieci_lyapunov_2002}. The local exponents are obtained from the diagonal entries of the resulting upper-triangular matrix $R_m$ of the QR decomposition at step $m$, i.e., at the state $\mathbf{x}_m = \mathbf{x}(m\,\Delta t)$:
 
 \begin{equation}
     \lambda^{\mathrm{loc}}_{i, m} = \frac{1}{\Delta t} \ln{\vert R_{ii, m} \vert}
 \end{equation}
-where $\Delta t$ is the model timestep over which the tangent map is propagated. Positive values indicate local expansion of nearby trajectories, whereas negative values indicate local contraction.
+where $\Delta t$ is the model timestep over which the tangent map is propagated.
 
 \paragraph{Finite-time Lyapunov exponents.}
-LLEs are \emph{backward-looking}: the LLE at $\mathbf{x}_m$ describes how a perturbation that has \emph{already} grown in the past is stretched at the current step, not how an arbitrary initial error at $\mathbf{x}_m$ will grow over the forecast window that starts there. This issue motivates the use of the forward \emph{finite-time Lyapunov exponent} (FTLE) instead. The FTLE is anchored at the start state of each sample. It is computed over a window that matches the training horizon, and it measures the worst-case amplification of an initial perturbation over that window. For a window of $W$ model steps starting at $\mathbf{x}_m$,
+LLEs are \emph{backward-looking}: the LLE at $\mathbf{x}_m$ describes how a perturbation that has \emph{already} grown in the past is stretched at the current step, not how an arbitrary initial error at $\mathbf{x}_m$ will grow over the forecast window that starts there. This issue motivates the use of the forward \emph{finite-time Lyapunov exponent} (FTLE) instead \cite{shadden_definition_2005}. The FTLE is anchored at the start state of each sample. It is computed over a window that matches the training horizon, and it measures the worst-case amplification of an initial perturbation over that window. For a window of $W$ model steps starting at $\mathbf{x}_m$,
 \begin{equation} \label{eq:ftle}
     \Lambda_W(\mathbf{x}_m) = \frac{1}{W \Delta t} \ln \sigma_{\max}\bigl(M_W(\mathbf{x}_m)\bigr),
 \end{equation}
-where $M_W(\mathbf{x}_m)$ is the tangent map of the flow over the time $W \Delta t$ and $\sigma_{\max}$ is its largest singular value. As $W \to \infty$, $\Lambda_W$ converges to the maximal Lyapunov exponent $\lambda_{\max}$ for almost every initial condition; it therefore interpolates between a purely local and a purely global description of predictability.
+where $M_W(\mathbf{x}_m)$ is the tangent map $M(t)$ of Eq.~\eqref{eq:lyapunov-spectrum} at $t = W \Delta t$ for the trajectory started at $\mathbf{x}_m$, and $\sigma_{\max}$ is its largest singular value. As $W \to \infty$, $\Lambda_W$ converges to the maximal Lyapunov exponent $\lambda_{\max}$ for almost every initial condition \cite{oseledets_multiplicative_1968}; it therefore interpolates between a purely local and a purely global description of predictability.
 
 \begin{figure}[htbp]
     \centering
