@@ -265,11 +265,13 @@ Figure~\ref{fig:lorenz-ftle-horizon} compares the leading LLE with the FTLE alon
 \subsection{Finite-Size Lyapunov Exponent}
 \label{sec:fsle}
 
-Lyapunov exponents describe the growth of infinitesimal perturbations. Forecast errors, in contrast, are finite, and their growth slows down once they approach the size of the attractor. The \emph{finite-size Lyapunov exponent} (FSLE) \cite{aurell_predictability_1997} measures the growth rate of a perturbation as a function of its size. For a perturbation of size $\delta$, let $t(\delta)$ be the time at which it first exceeds $\delta$. For thresholds $\delta_{n+1} = q\,\delta_n$,
+Lyapunov exponents describe the growth of infinitesimal perturbations. Forecast errors, in contrast, are finite, and their growth slows down once they approach the size of the attractor. The \emph{finite-size Lyapunov exponent} (FSLE) \cite{aurell_predictability_1997} measures the growth rate of a perturbation as a function of its size $\delta$.
+
+To compute it, a state on the attractor is perturbed by a small random vector, and the original and the perturbed state are integrated side by side. The distance between the two trajectories grows over time, and we record the time $t(\delta_n)$ at which it first exceeds each threshold of a geometric sequence $\delta_{n+1} = q\,\delta_n$, with a constant factor $q > 1$. The difference $t(\delta_{n+1}) - t(\delta_n)$ is then the time the perturbation needs to grow by the factor $q$, starting from size $\delta_n$. Under exponential growth with rate $\lambda$, this time equals $\ln q / \lambda$. Solving for $\lambda$ and averaging the growth time over an ensemble of initial states on the attractor gives
 \[
-\lambda(\delta_n) = \frac{\ln q}{\left\langle t(\delta_{n+1}) - t(\delta_n) \right\rangle},
+\lambda(\delta_n) = \frac{\ln q}{\left\langle t(\delta_{n+1}) - t(\delta_n) \right\rangle}.
 \]
-where the average is taken over an ensemble of initial states on the attractor. For small $\delta$, $\lambda(\delta)$ equals the maximal Lyapunov exponent; as the perturbation approaches the size of the attractor, its growth slows down and $\lambda(\delta)$ falls to zero. In coordinates normalized to zero mean and unit variance, as used throughout this thesis, two independent states on the attractor have an RMSE of about $\sqrt{2}$, which is the saturation value of the error.
+Since each pair of trajectories passes all thresholds in turn, a single integration of the ensemble yields $\lambda$ for every size $\delta_n$ at once. For small $\delta$, $\lambda(\delta)$ equals the maximal Lyapunov exponent; as the perturbation approaches the size of the attractor, its growth slows down and $\lambda(\delta)$ falls to zero. In coordinates normalized to zero mean and unit variance, as used throughout this thesis, two independent states on the attractor have an RMSE of about $\sqrt{2}$, which is the saturation value of the error.
 
 \subsection{Auto-Regressive Neural Forecasting}
 \label{sec:bg-forecasting}
