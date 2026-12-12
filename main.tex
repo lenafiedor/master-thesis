@@ -6,7 +6,7 @@
 \usepackage{booktabs}
 \usepackage{adjustbox}
 \usepackage[section]{placeins}
-\usepackage[hyphens]{url}
+\usepackage{xurl}
 
 \renewcommand{\topfraction}{0.9}
 \renewcommand{\bottomfraction}{0.8}
@@ -406,7 +406,7 @@ To test whether the differences between models persist beyond the training and v
 \subsection{Reproducibility}
 \label{sec:reproducibility}
 
-The code of this thesis is available at \url{https://github.com/lenafiedor/adaptive-temporal-horizon}. It is written in Python (version 3.13) and uses PyTorch (version 2.14) for the models, together with NumPy (version 2.5). All models of the main experiments are trained and evaluated by a single script, \texttt{scripts/run\_experiments.sh}. Run without arguments, it trains every model of the three simulated systems described in this section (all timesteps, methods, and both regimes, 20 seeds each) and evaluates them; command-line options restrict it to a part of this grid. Appendix~\ref{app:reproducibility} describes what the script trains.
+The code of this thesis is available at \url{https://github.com/lenafiedor/adaptive-temporal-horizon}. It is written in Python (version 3.13) and uses PyTorch (version 2.14) for the models, together with NumPy (version 2.5). All models of the main experiments are trained and evaluated by a single script, \path{scripts/run_experiments.sh}. Run without arguments, it trains every model of the three simulated systems described in this section (all timesteps, methods, and both regimes, 20 seeds each) and evaluates them; command-line options restrict it to a part of this grid. Appendix~\ref{app:reproducibility} describes what the script trains.
 
 \newpage
 
