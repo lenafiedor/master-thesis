@@ -1,6 +1,6 @@
 \begin{table}[htbp]
   \centering
-  \caption{Sensitivity of ET to the tolerance $\theta$ (200 epochs, $T_{\max} = 10$). Relative difference of the pooled error (median MSE over seeds and $T_{\mathrm{val}} = 1, \dots, 10$) to the best 200-epoch fixed-horizon model $T^*_{\mathrm{all}}$ (negative: ET is better); $^{*}$: 95\% seed-bootstrap interval excludes zero. Boxed: 20 seeds, 5 otherwise; bold: best tolerance per column. Last rows: tolerance used by ET (FSLE knee or fallback) and mean training horizon $\bar T^{\mathrm{ET}}$ in the final epoch at the best tolerance (median over seeds).}
+  \caption{Sensitivity of ET to the tolerance $\theta$ (200 epochs, $T_{\max} = 10$). Relative difference of the pooled error (median MSE over seeds and $T_{\mathrm{val}} = 1, \dots, 10$) to the best 200-epoch fixed-horizon model $T^*_{\mathrm{all}}$ (negative: ET is better); $^{*}$: 95\% seed-bootstrap interval excludes zero. Boxed: 20 seeds, 5 otherwise; bold: best tolerance per column. Last rows: tolerance used by ET (FSLE knee or fallback) and mean training horizon $\bar T_{\mathrm{ET}}$ in the final epoch at the best tolerance (median over seeds).}
   \label{tab:et-tolerance}
   \small
   \setlength{\tabcolsep}{3pt}
@@ -20,7 +20,7 @@
     1.0 & \fbox{$+15\%^{*}$} & $-8\%^{*}$ & $-9\%^{*}$ & $+20\%^{*}$ & $+53\%^{*}$ & $+67\%^{*}$ \\
     \midrule
     ET tolerance & 0.88 (knee) & 0.7 & 0.7 & 0.7 & 0.7 & 0.7 \\
-    $\bar T^{\mathrm{ET}}$ at best $\theta$ & 8.0 & 9.9 & 10.0 & 9.8 & 9.6 & 9.5 \\
+    $\bar T_{\mathrm{ET}}$ at best $\theta$ & 8.0 & 9.9 & 10.0 & 9.8 & 9.6 & 9.5 \\
     \bottomrule
   \end{tabular*}
 \end{table}

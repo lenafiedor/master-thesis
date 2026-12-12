@@ -1,6 +1,6 @@
 \begin{table}[htbp]
   \centering
-  \caption{Training horizons of the fixed-horizon search and of the adaptive methods. $\hat\lambda_{\max}$: estimated MLE; $\gamma/(\hat\lambda_{\max}\Delta t)$: unclipped LM base horizon, $T_{\mathrm{base}}$: clipped to $[1, 10]$; $T^*$: optimal fixed horizon given as $T^*_{\mathrm{T1}}/T^*_{\mathrm{all}}$; VS: selected horizon (median $\pm$ std over seeds); ET: mean training horizon $\bar T^{\mathrm{ET}}$ in the final epoch (median over seeds, 200 epochs). Right: the same horizons in Lyapunov times, $T\,\hat\lambda_{\max}\,\Delta t$.}
+  \caption{Training horizons of the fixed-horizon search and of the adaptive methods. $\hat\lambda_{\max}$: estimated MLE; $\gamma/(\hat\lambda_{\max}\Delta t)$: unclipped LM base horizon, $T_{\mathrm{base}}$: clipped to $[1, 10]$; $T^*$: optimal fixed horizon given as $T^*_{\mathrm{T1}}/T^*_{\mathrm{all}}$; VS: selected horizon (median $\pm$ std over seeds); ET: mean training horizon $\bar T_{\mathrm{ET}}$ in the final epoch (median over seeds, 200 epochs). Right: the same horizons in Lyapunov times, $T\,\hat\lambda_{\max}\,\Delta t$.}
   \label{tab:horizons}
   \footnotesize
   \setlength{\tabcolsep}{3pt}
@@ -10,7 +10,7 @@
     & & & \multicolumn{2}{c}{LM} & \multicolumn{2}{c}{$T^*$} & & & \multicolumn{4}{c}{Lyapunov times} \\
     \cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){10-13}
     System & $\Delta t$ & $\hat\lambda_{\max}$ & $\gamma/(\hat\lambda_{\max}\Delta t)$ & $T_{\mathrm{base}}$
- & 20 ep & 200 ep & VS & ET $\bar T^{\mathrm{ET}}$ & $T_{\mathrm{base}}$ & $T^*_{\mathrm{all}}$ (200 ep) & VS & ET \\
+ & 20 ep & 200 ep & VS & ET $\bar T_{\mathrm{ET}}$ & $T_{\mathrm{base}}$ & $T^*_{\mathrm{all}}$ (200 ep) & VS & ET \\
     \midrule
     Rössler & 0.05 & 0.193 & 46.7 & 10 & 7/9 & 4/10 & $10^{\pm 0.8}$ & 9.96 & 0.10 & 0.10 & 0.10 & 0.10 \\
      & 0.08 & 0.196 & 28.6 & 10 & 8/8 & 3/10 & $10^{\pm 0.8}$ & 9.94 & 0.16 & 0.16 & 0.16 & 0.16 \\
