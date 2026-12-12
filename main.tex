@@ -87,9 +87,7 @@ Overall, the results suggest that deriving the training horizon, or the error at
     $T^*$ & best fixed horizon of the grid search \\
     $T^*_{\mathrm{T1}}$, $T^*_{\mathrm{all}}$ & $T^*$ selected on the error at $T_{\mathrm{val}} = 1$; pooled over all $T_{\mathrm{val}}$ \\
     $T^*_{20}$, $T^*_{200}$ & $T^*$ after 20 and after 200 training epochs \\
-    $B$ & compute budget in rollout steps \\
-    $C_{\mathrm{step}}$ & FLOPs of one rollout step (forward and backward pass) \\
-    \midrule
+    $B$ & compute budget in rollout steps \\    \midrule
     \multicolumn{2}{l}{\emph{Adaptive methods}} \\
     $T_{\mathrm{base}}$ & Lyapunov-based base horizon of LM and WL \\
     $\gamma$ & Lyapunov fraction \\
@@ -382,15 +380,11 @@ Based on cross-validation performance, we report the horizon with the lowest med
 Each adaptive method is compared with the fixed-horizon baseline in one or both of two training regimes.
 
 \paragraph{Equal budget.}
-Models are trained with the computational budget of the full 20-epoch fixed-horizon sweep, i.e., of the grid search that one would otherwise run to choose the horizon. This regime asks whether a single adaptive model can replace the search. Since the cost of an epoch depends on the rollout lengths, the budget is measured in \emph{rollout steps}, and this is the unit in which the implementation tracks and enforces it. One rollout step is one application of the model to one sample, together with its share of the backward pass. We count rollout steps rather than wall-clock time, which depends on the hardware and the implementation. Validation passes are not charged, neither for the adaptive methods nor for the fixed-horizon sweep. One fixed-horizon model trained at horizon $T$ for $E$ epochs uses $E \cdot N_T \cdot T$ rollout steps, where $N_T = N - T$ is the number of training samples with a complete $T$-step target. The budget is the total of the 20-epoch sweep,
+Models are trained with the computational budget of the full 20-epoch fixed-horizon sweep, i.e., of the grid search that one would otherwise run to choose the horizon. This regime asks whether a single adaptive model can replace the search. Since the cost of an epoch depends on the rollout lengths, the budget is measured in \emph{rollout steps}: one rollout step is one application of the model to one sample, with its backward pass. Unlike wall-clock time, this does not depend on the hardware. Validation passes are not charged. One fixed-horizon model trained at horizon $T$ for $E$ epochs uses $E \cdot N_T \cdot T$ rollout steps, where $N_T = N - T$ is the number of training samples with a complete $T$-step target. The budget is the total of the 20-epoch sweep,
 \[
 B = \sum_{T=1}^{T_{\max}} 20 \cdot N_T \cdot T.
 \]
-During training, every batch is charged its batch size times the number of steps it is rolled out, and training stops before the first batch that would exceed the remaining budget, regardless of the number of epochs completed. Some methods also need a precomputation, such as Lyapunov exponents. It does not consist of model evaluations, so it cannot be counted in rollout steps directly. We therefore express both costs in floating-point operations (FLOPs), which serve only as a conversion unit. One rollout step costs
-\[
-C_{\mathrm{step}} = 3\,C_{\mathrm{fwd}}
-\]
-FLOPs, where $C_{\mathrm{fwd}}$ is the cost of one forward pass of the MLP, counted from its linear layers (two FLOPs per weight and one per bias), and the factor three accounts for the backward pass, which costs about twice the forward pass. A precomputation whose operations amount to $C_{\mathrm{pre}}$ FLOPs, counted analytically, is charged $\lceil C_{\mathrm{pre}} / C_{\mathrm{step}} \rceil$ rollout steps, which are subtracted from $B$ before training. Because all methods share the same architecture, $C_{\mathrm{step}}$ is the same for all of them, so a budget of $B$ rollout steps corresponds to $B \cdot C_{\mathrm{step}}$ training FLOPs. Which methods are trained in this regime, and how each of them is charged, is stated with the method in Section~\ref{sec:methods}.
+During training, every batch is charged its batch size times the number of steps it is rolled out, and training stops once the budget is used up, regardless of the number of epochs completed. Some methods also need a precomputation, such as Lyapunov exponents. To charge it, we convert its cost into rollout steps via floating-point operations (FLOPs): one rollout step (a forward and a backward pass of the MLP) costs about three times the FLOPs of a forward pass, and the precomputation is charged the number of rollout steps with the same FLOP count, which is subtracted from $B$. Which methods are trained in this regime, and how each of them is charged, is stated with the method in Section~\ref{sec:methods}.
 
 \paragraph{Equal training length.}
 Models are trained for 200 epochs, the same number as the 200-epoch fixed-horizon models. This regime compares a method with an oracle choice of the fixed horizon, i.e., with the best of ten fully trained fixed-horizon models. It is used for all methods. For a schedule of ten 20-epoch stages at $T = 1, \dots, 10$, such as the linear scheduler of Section~\ref{sec:ls}, the two regimes coincide, since such a schedule uses exactly the rollout steps of the 20-epoch sweep.
