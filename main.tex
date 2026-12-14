@@ -377,19 +377,22 @@ Based on cross-validation performance, we report the horizon with the lowest med
 \subsection{Compute Budget and Training Regimes}
 \label{sec:regimes}
 
-Each adaptive method is compared with the fixed-horizon baseline in one or both of two training regimes.
+Each adaptive method is compared with the fixed-horizon baseline in one or both of two training regimes. The \emph{equal-budget} regime is the main setting of this thesis, while the \emph{equal-training-length} regime is a complementary check.
 
 \paragraph{Equal budget.}
 Models are trained with the computational budget of the full 20-epoch fixed-horizon sweep, i.e., of the grid search that one would otherwise run to choose the horizon. This regime asks whether a single adaptive model can replace the search. Since the cost of an epoch depends on the rollout lengths, the budget is measured in \emph{rollout steps}: one rollout step is one application of the model to one sample, with its backward pass. Unlike wall-clock time, this does not depend on the hardware. Validation passes are not charged. One fixed-horizon model trained at horizon $T$ for $E$ epochs uses $E \cdot N_T \cdot T$ rollout steps, where $N_T = N - T$ is the number of training samples with a complete $T$-step target. The budget is the total of the 20-epoch sweep,
 \[
 B = \sum_{T=1}^{T_{\max}} 20 \cdot N_T \cdot T.
 \]
-During training, every batch is charged its batch size times the number of steps it is rolled out, and training stops once the budget is used up, regardless of the number of epochs completed. Some methods also need a precomputation, such as Lyapunov exponents. To charge it, we convert its cost into rollout steps via floating-point operations (FLOPs): one rollout step (a forward and a backward pass of the MLP) costs about three times the FLOPs of a forward pass, and the precomputation is charged the number of rollout steps with the same FLOP count, which is subtracted from $B$. Which methods are trained in this regime, and how each of them is charged, is stated with the method in Section~\ref{sec:methods}.
+During training, every batch is charged its batch size times the number of steps it is rolled out, and training stops once the budget is used up, regardless of the number of epochs completed. Some methods also need a precomputation, such as Lyapunov exponents. To charge it, we convert its cost into rollout steps via floating-point operations (FLOPs): one rollout step (a forward and a backward pass of the MLP) costs about three times the FLOPs of a forward pass, and the precomputation is charged the number of rollout steps with the same FLOP count, which is subtracted from $B$. How each method is charged is stated with the method in Section~\ref{sec:methods}.
 
 \paragraph{Equal training length.}
 Models are trained for 200 epochs, the same number as the 200-epoch fixed-horizon models. This regime compares a method with an oracle choice of the fixed horizon, i.e., with the best of ten fully trained fixed-horizon models. It is used for all methods. For a schedule of ten 20-epoch stages at $T = 1, \dots, 10$, such as the linear scheduler of Section~\ref{sec:ls}, the two regimes coincide, since such a schedule uses exactly the rollout steps of the 20-epoch sweep.
 
 Equal-budget models are compared with the best 20-epoch fixed-horizon model, and equal-length models with the best 200-epoch fixed-horizon model (Section~\ref{sec:reporting}).
+
+\paragraph{Methods per regime.}
+On the simulated systems, the equal-budget regime is applied to LM and ET, the two methods we propose as replacements for the search: both give every sample its own horizon based on the dynamics, without a validation set. The other methods are trained only at equal training length (Table~\ref{tab:methods-overview}). LS uses exactly the budget of the sweep, so its 200-epoch models are also its equal-budget models. VS selects its horizon from a validation pass after every epoch; since validation passes are not charged, a budget in rollout steps would understate its cost. LMR and WL are diagnostics of LM rather than replacements for the search: LMR tests whether the assignment of the horizons to samples matters, and WL whether the FTLE is better used to weight the rollout steps than to set their number. Both questions concern the training objective, not its cost, so we answer them at equal training length, where all models train for the same number of epochs. On the Santa Fe laser, only the equal-budget regime is used, and all methods are trained in it (Section~\ref{sec:real-world}).
 
 \subsection{Evaluation}
 \label{sec:reporting}
@@ -426,7 +429,7 @@ Table~\ref{tab:methods-overview} summarizes which information each method uses a
 
 \begin{table}[htbp]
   \centering
-  \caption{Overview of the adaptive methods. \emph{Information}: what the method uses to set the horizon; \emph{precomputation}: cost charged to the budget $B$ in the equal-budget regime (Section~\ref{sec:regimes}). On the Santa Fe laser (Section~\ref{sec:real-world}), all methods are trained under an equal budget.}
+  \caption{Overview of the adaptive methods. \emph{Information}: what the method uses to set the horizon; \emph{precomputation}: cost charged to the budget $B$ in the equal-budget regime (Section~\ref{sec:regimes}). On the measured Santa Fe laser data (Section~\ref{sec:real-world}), all methods are trained under an equal budget.}
   \label{tab:methods-overview}
   \small
   \begin{adjustbox}{max width=\textwidth}
@@ -461,13 +464,13 @@ The resulting staircase schedule is shown in Figure~\ref{fig:horizon-schematic-o
 
 Forced increase of the training horizon can improve rollout prediction, but can also make the optimization harder. Even within the prediction range dictated by Lyapunov time, longer horizons require more compute because they are harder to learn. One needs to find a trade-off between improving general learnability on the one hand and preventing an explosion of gradients on the other \cite{aceituno_temporal_2025}.
 
-The horizon should therefore grow during training, but stop growing once longer rollouts make the validation error explode. To determine where LS should stop, we track the validation error during training and select the horizon at which it is minimal. In this approach, the goal is to select the model with a minimal multi-step validation error over the first $T_{\max} = 10$ rollout steps. We call this method \textbf{validation-guided horizon search (VS)}. It consists of a curriculum phase followed by a training phase at the selected horizon. Note that this method is more of a sanity check and still does not incorporate any information about the uncertainty of the system into the training.
+The horizon should therefore grow during training, but stop once longer rollouts make the validation error explode. To determine where LS should stop, we track the validation error during training and select the horizon at which it is minimal. In this approach, the goal is to select the model with a minimal multi-step validation error over the first $T_{\max} = 10$ rollout steps. We call this method \textbf{validation-guided horizon search (VS)}. It consists of a curriculum phase followed by a training phase at the selected horizon. Note that this method is more of a sanity check and still does not incorporate any information about the uncertainty of the system into the training.
 
 \paragraph{Curriculum phase.}
 Training starts at a horizon of one, and at every stage the training loss is the MSE averaged over the $T$ steps of the rollout at the current horizon. After each epoch, the model is evaluated on the validation split using the MSE averaged uniformly over the steps of a single 10-step rollout (i.e., the validation error at $T_{\mathrm{val}} = 10$). Note that this score weights all steps equally and therefore differs slightly from the error pooled over $T_{\mathrm{val}} = 1, \dots, 10$ used for reporting (Section~\ref{sec:reporting}), which gives more weight to early steps. The score is smoothed with a moving average over the last three epochs at the current horizon. A stage (one value of $T$) lasts at least five and at most twenty epochs. After the minimum duration, a stage ends once the smoothed score has failed to improve by more than 1\% (relative to its best value within the stage) for three consecutive epochs. At each stage boundary, the current parameters and the smoothed score are cached as the single candidate for that horizon, and $T$ is increased by one. The optimizer state is kept across changes of $T$.
 
 \paragraph{Selection and training phase.}
-When the stage at $T_{\max} = 10$ ends, the candidate with the lowest cached score is selected (ties are resolved in favor of the larger horizon), its parameters are restored, and training continues at the selected horizon $T_{\mathrm{VS}}$ until the total of 200 epochs is reached.
+When the stage at $T_{\max} = 10$ ends, the candidate with the lowest cached score is selected (ties are resolved in favor of the longer horizon), its parameters are restored, and training continues at the selected horizon $T_{\mathrm{VS}}$ until the total of 200 epochs is reached.
 Both phases are illustrated in Figure~\ref{fig:horizon-schematic-vs}.
 
 \begin{figure}[htbp]
@@ -503,7 +506,7 @@ The mean lap duration is therefore a reasonable upper bound for the training rol
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\textwidth]{figs/lorenz_laps.pdf}
-    \caption{Lap analysis of the Lorenz-63 attractor ($\Delta t = 0.01$, 50\,000 steps). (a)~The attractor and (b)~the $x$ coordinate over a window of 12 time units, with the wing crossings ($x = 0$, green) and the completed laps around the lobe centers (violet) marked. (c)~Distribution of the lap duration over the whole trajectory (red line: mean).}
+    \caption{Lap analysis of the Lorenz-63 attractor ($\Delta t = 0.01$, 50\,000 steps). (a)~The attractor and (b)~the $x$ coordinate over a window of 12 time units, with the wing crossings ($x = 0$, green) and the completed laps around the lobe centers (violet) marked. (c)~Distribution of the lap duration over the whole trajectory.}
     \label{fig:lorenz-laps}
 \end{figure}
 
@@ -975,18 +978,18 @@ The analog FSLE has a plateau of $\lambda \approx 0.022$ per sample, i.e., a Lya
 \paragraph{Budgets.}
 We vary the budget instead of fixing it at the cost of one sweep. The budget $B(T_B)$ is the cost of the 20-epoch fixed-horizon sweep over $T = 1, \dots, T_B$ (Section~\ref{sec:regimes}), for $T_B = 1, \dots, 10$, and each adaptive method is trained with $T_{\max} = T_B$. Every configuration is trained with 20 seeds, and evaluated against the best fixed-horizon model $T^*$ of the same sweep, at $T_{\mathrm{val}} = 1, \dots, 10$. The pooled error of a seed is its MSE averaged over the ten validation horizons. LS and VS train for $20\,T_B$ epochs. For LS, this is exactly the budget of the sweep. VS is not capped by the rollout-step budget: after its curriculum, it trains at the selected horizon for the remaining epochs, so it can use more rollout steps than the sweep when it selects a horizon close to $T_B$.
 % TODO: report the rollout steps actually used by VS relative to B(T_B), or re-run VS with the rollout-step cap.
-LM and ET are charged as in Sections~\ref{sec:lm} and~\ref{sec:et}. WL rolls out every sample to its base horizon, which, unlike for LM, is clipped at 10 and not at $T_B$. The precomputation is expensive relative to the small budgets of this data set (Table~\ref{tab:santafe-cost}). The neighbor divergence costs more than the whole budget at $T_B = 1$, so LM and WL cannot be trained there. The analog FSLE uses about two thirds of the budget at $T_B = 1$.
+LM, LMR, and ET are charged as in Sections~\ref{sec:lm} and~\ref{sec:et}. WL rolls out every sample to its base horizon, which, unlike for LM, is clipped at 10 and not at $T_B$. The precomputation is expensive relative to the small budgets of this data set (Table~\ref{tab:santafe-cost}). The neighbor divergence costs more than the whole budget at $T_B = 1$, so LM, LMR, and WL cannot be trained there. The analog FSLE uses about two thirds of the budget at $T_B = 1$.
 
 \begin{table}[htbp]
   \centering
-  \caption{Cost of the precomputation on the Santa Fe laser as a fraction of the budget $B(T_B)$ (in rollout steps), and the number of epochs that remain for training (median over seeds). One rollout step of the MLP costs about 4\,300 FLOPs. The neighbor divergence (LM, WL) costs $1.2 \times 10^{9}$ FLOPs and the analog FSLE (ET) $4.2 \times 10^{8}$ FLOPs. LS and VS need no precomputation and train for $20\,T_B$ epochs.}
+  \caption{Cost of the precomputation on the Santa Fe laser as a fraction of the budget $B(T_B)$ (in rollout steps), and the number of epochs that remain for training (median over seeds). One rollout step of the MLP costs about 4\,300 FLOPs. The neighbor divergence (LM, LMR, WL) costs $1.2 \times 10^{9}$ FLOPs and the analog FSLE (ET) $4.2 \times 10^{8}$ FLOPs. LMR trains for as many epochs as LM. LS and VS need no precomputation and train for $20\,T_B$ epochs.}
   \label{tab:santafe-cost}
   \small
   \begin{tabular}{c r r r r r r}
     \toprule
     & & \multicolumn{2}{c}{Precomputation (\% of $B$)} & \multicolumn{3}{c}{Epochs} \\
     \cmidrule(lr){3-4}\cmidrule(lr){5-7}
-    $T_B$ & $B$ (rollout steps) & LM, WL & ET & LM & WL & ET \\
+    $T_B$ & $B$ (rollout steps) & LM, LMR, WL & ET & LM, LMR & WL & ET \\
     \midrule
     1  & 141\,140   & 196\% & 68\% & -- & -- & 7 \\
     2  & 423\,380   & 65\%  & 23\% & 11 & 3  & 24 \\
@@ -1013,13 +1016,13 @@ LM and ET are charged as in Sections~\ref{sec:lm} and~\ref{sec:et}. WL rolls out
 The best fixed horizon is $T^* = 3$ for every budget $T_B \geq 3$, i.e., about 0.07 to 0.12 Lyapunov times. Longer fixed horizons are worse after 20 epochs, so increasing the sweep beyond $T_B = 3$ does not improve the baseline (Figure~\ref{fig:santafe}c). The one-step optimum is $T = 1$ at every budget.
 
 \paragraph{Adaptive methods.}
-From $T_B = 3$ on, every method except WL beats the best fixed-horizon model on at least 16 of the 20 seeds, and WL does so from $T_B = 5$ on (Table~\ref{tab:results-santafe}). In contrast to the fixed-horizon sweep, the error of the adaptive models keeps decreasing with the budget. At $T_B = 10$, LM, WL, VS, and ET reduce the pooled error by 52 to 55\%, and LS by 42\%. At this budget, LS, VS, and ET are also better at $T_{\mathrm{val}} = 1$ on every seed, and LM and WL on 19 and 20 seeds. The four best methods lie within 8\% of each other, less than the spread over seeds, so the data do not separate them. Unlike on the Lorenz systems, LS and VS do not collapse: as on Rössler, a ten-step rollout stays well inside the predictable range of the laser.
+From $T_B = 3$ on, every method except WL beats the best fixed-horizon model on at least 16 of the 20 seeds, and WL does so from $T_B = 5$ on (Table~\ref{tab:results-santafe}). In contrast to the fixed-horizon sweep, the error of the adaptive models keeps decreasing with the budget. At $T_B = 10$, LM, LMR, WL, VS, and ET reduce the pooled error by 52 to 55\%, and LS by 42\%. At this budget, LS, VS, and ET are also better at $T_{\mathrm{val}} = 1$ on every seed, and LM, LMR, and WL on 19, 18, and 20 seeds. The five best methods lie within 8\% of each other, less than the spread over seeds, so the data do not separate them. Unlike on the Lorenz systems, LS and VS do not collapse: as on Rössler, a ten-step rollout stays well inside the predictable range of the laser.
 
 \paragraph{Small budgets.}
-At the smallest budgets, the precomputation decides the outcome. ET is 73\% worse than the fixed-horizon model at $T_B = 1$, where the FSLE leaves it only 7 epochs, but better from $T_B = 2$ on. LM is 88\% worse at $T_B = 2$, where the neighbor divergence takes 65\% of the budget, and better from $T_B = 3$ on. WL suffers most: it rolls out ten steps even when the budget only pays for a sweep up to $T_B = 2$ or 3, and trains for 3 and 9 epochs. LS and VS, which need no precomputation, are the only methods that never lose to the baseline.
+At the smallest budgets, the precomputation decides the outcome. ET is 73\% worse than the fixed-horizon model at $T_B = 1$, where the FSLE leaves it only 7 epochs, but better from $T_B = 2$ on. LM and LMR are 88\% and 73\% worse at $T_B = 2$, where the neighbor divergence takes 65\% of the budget, and better from $T_B = 3$ on. WL suffers most: it rolls out ten steps even when the budget only pays for a sweep up to $T_B = 2$ or 3, and trains for 3 and 9 epochs. LS and VS, which need no precomputation, are the only methods that never lose to the baseline.
 
 \paragraph{Where does the gain come from?}
-The fixed-horizon models of the sweep are trained for 20 epochs each, whereas the adaptive models spend the whole budget on one model and train for about 110 (LM, WL, ET) or 200 epochs (LS, VS) at $T_B = 10$. On the laser, a single model trained longer is better than any of the short runs of the sweep, regardless of how its horizon is chosen: even LS, the weakest method on the simulated systems, beats the baseline. The comparison thus confirms the premise of the equal-budget regime: spending the budget of a grid search on one adaptive model is better than spending it on the search. It does not show that the Lyapunov-based horizon or the FSLE-based tolerance are better than simpler schedules on this data set: LM and ET are not better than VS, which uses no information about the dynamics, although VS may use more than the budget (Section~\ref{sec:santafe-methods}). Since the base horizon of LM is clipped to $T_B$ at every budget, LM trains essentially at the longest horizon of the budget, and so does ET, whose final mean training horizon is $\bar T_{\mathrm{ET}} = 9.75$ at $T_B = 10$.
+The fixed-horizon models of the sweep are trained for 20 epochs each, whereas the adaptive models spend the whole budget on one model and train for about 110 (LM, LMR, WL, ET) or 200 epochs (LS, VS) at $T_B = 10$. On the laser, a single model trained longer is better than any of the short runs of the sweep, regardless of how its horizon is chosen: even LS, the weakest method on the simulated systems, beats the baseline. The comparison thus confirms the premise of the equal-budget regime: spending the budget of a grid search on one adaptive model is better than spending it on the search. It does not show that the Lyapunov-based horizon or the FSLE-based tolerance are better than simpler schedules on this data set: LM and ET are not better than VS, which uses no information about the dynamics, although VS may use more than the budget (Section~\ref{sec:santafe-methods}). Since the base horizon of LM is clipped to $T_B$ at every budget, LM trains essentially at the longest horizon of the budget, and so does ET, whose final mean training horizon is $\bar T_{\mathrm{ET}} = 9.75$ at $T_B = 10$. The randomized control agrees: from $T_B = 3$ on, LMR, which assigns the same horizons to random samples, is neither better nor worse than LM (paired sign test over 20 seeds, $p > 0.1$ at every budget). The assignment of the horizons by the neighbor divergence therefore does not contribute on the laser. With the clipped base horizon, however, LM and LMR only choose between $T_B - 1$ and $T_B$, so this is a weak test of the assignment.
 
 \newpage
 
@@ -1036,7 +1039,7 @@ The Santa Fe laser fits this picture: under the small budgets of a 20-epoch swee
 \subsection{Mean Horizon versus Per-Sample Assignment}
 \label{sec:disc-assignment}
 
-The Lyapunov-mean method combines two ideas: a mean horizon derived from the maximal Lyapunov exponent and a per-sample assignment derived from the local FTLE. The results separate them clearly. The randomized control LMR performs as well as LM on all systems except, weakly, on Lorenz-63 (Section~\ref{sec:results-lmr}), and neither wider horizon ranges nor an inverted mapping make the FTLE-based assignment consistently useful (Section~\ref{sec:results-ftle-diagnostics}). The diagnostics locate the reason in the systems rather than only in the FTLE: even an oracle that chooses the best fixed-horizon model for every state gains at most 9\% over the best single horizon. On the tested systems, the useful information in the Lyapunov spectrum is therefore its global time scale, not its local variation.
+The Lyapunov-mean method combines two ideas: a mean horizon derived from the maximal Lyapunov exponent and a per-sample assignment derived from the local FTLE. The results separate them clearly. The randomized control LMR performs as well as LM on all systems except, weakly, on Lorenz-63 (Section~\ref{sec:results-lmr}), and also on the Santa Fe laser (Section~\ref{sec:santafe-results}), and neither wider horizon ranges nor an inverted mapping make the FTLE-based assignment consistently useful (Section~\ref{sec:results-ftle-diagnostics}). The diagnostics locate the reason in the systems rather than only in the FTLE: even an oracle that chooses the best fixed-horizon model for every state gains at most 9\% over the best single horizon. On the tested systems, the useful information in the Lyapunov spectrum is therefore its global time scale, not its local variation.
 
 \subsection{Longer Training versus Horizon Choice}
 \label{sec:disc-training-length}
@@ -1062,7 +1065,7 @@ Beyond the method-specific points above, several aspects of the experimental des
 \end{itemize}
 
 \paragraph{Santa Fe laser.}
-The laser is a single, low-dimensional, and comparatively regular data set, and the test split covers only about 1\,500 samples, i.e., a handful of collapses. We tested only the equal-budget regime, without 200-epoch fixed-horizon models and without the randomized control LMR, so the role of the sample-wise assignment remains open here. The estimates of the local instability and of the FSLE from neighboring states are noisy, their cost is not negligible for small data sets, and their parameters (number of neighbors, Theiler window, window length) were not tuned.
+The laser is a single, low-dimensional, and comparatively regular data set, and the test split covers only about 1\,500 samples, i.e., a handful of collapses. We tested only the equal-budget regime, without 200-epoch fixed-horizon models. The randomized control LMR matches LM, but since the clipped base horizon leaves only two adjacent horizons to assign, the role of the sample-wise assignment remains open here. The estimates of the local instability and of the FSLE from neighboring states are noisy, their cost is not negligible for small data sets, and their parameters (number of neighbors, Theiler window, window length) were not tuned.
 
 \newpage
 
@@ -1093,7 +1096,7 @@ Error truncation (Section~\ref{sec:et}) leaves three open questions. First, the 
 
 In terms of MLE-informed horizon calculation, a possible extension could investigate where the empirically found Lyapunov fraction parameter $\gamma$ comes from and replace the hard-coded value with an adaptive mechanism. In the current implementation of the base horizon, there is no notion of either the computational budget or the target validation horizon, so it is task- and budget-agnostic.
 
-The test on the Santa Fe laser (Section~\ref{sec:real-world}) shows that the methods can be applied to measured data, with the Lyapunov quantities estimated from neighboring states. It does not yet show that these estimates are accurate enough to guide the horizon: on the laser, the base horizon is clipped to the largest horizon of the budget, and the dynamics-based methods do not outperform the validation-guided search. Data sets with shorter Lyapunov times relative to the sampling interval, higher-dimensional observations, and longer recordings, on which the 200-epoch regime and the randomized control can also be tested, are needed to answer this. Cheaper estimators of the local instability would make the methods usable at small budgets.
+The test on the Santa Fe laser (Section~\ref{sec:real-world}) shows that the methods can be applied to measured data, with the Lyapunov quantities estimated from neighboring states. It does not yet show that these estimates are accurate enough to guide the horizon: on the laser, the base horizon is clipped to the largest horizon of the budget, and the dynamics-based methods do not outperform the validation-guided search. Data sets with shorter Lyapunov times relative to the sampling interval, higher-dimensional observations, and longer recordings, on which the 200-epoch regime can also be tested and the base horizon is not clipped, so that the randomized control compares more than two horizons, are needed to answer this. Cheaper estimators of the local instability would make the methods usable at small budgets.
 
 \clearpage
 \bibliographystyle{plain}
