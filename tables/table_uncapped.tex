@@ -1,0 +1,30 @@
+\begin{table}[htbp]
+  \centering
+  \caption{Training beyond $T_{\max} = 10$ (200 epochs), evaluated by the MSE averaged over rollouts of $H$ steps. Fixed horizon: median MSE ($\times 10^{-3}$) over seeds; $T = 10$ is the best horizon of the original range in every row. ET with $T_{\max} = 30$: relative difference of the median MSE to the best fixed-horizon model of the same row (negative: ET is better); $^{*}$: 95\% seed-bootstrap interval excludes zero. Bold: best fixed horizon and best tolerance per row.}
+  \label{tab:uncapped}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l c c ccccc ccc}
+    \toprule
+    & & & \multicolumn{5}{c}{Fixed horizon $T$} & \multicolumn{3}{c}{ET, tolerance $\theta$} \\
+    \cmidrule(lr){4-8}\cmidrule(lr){9-11}
+    System & $\Delta t$ & $H$ & 10 & 12 & 15 & 20 & 30 & 0.3 & 0.7 & 1.0 \\
+    \midrule
+    Rössler & 0.05 & 10 & $6.49$ & $6.07$ & $5.77$ & $\mathbf{5.65}$ & $5.82$ & $+9\%^{*}$ & $\mathbf{-9\%}^{*}$ & $0\%$ \\
+    & & 20 & $8.56$ & $7.73$ & $7.65$ & $7.40$ & $\mathbf{7.00}$ & $+6\%^{*}$ & $\mathbf{-11\%}^{*}$ & $-3\%$ \\
+    & & 30 & $10.0$ & $8.89$ & $9.38$ & $8.39$ & $\mathbf{7.77}$ & $+6\%$ & $\mathbf{-10\%}^{*}$ & $-3\%$ \\
+    \midrule
+    Rössler & 0.08 & 10 & $7.04$ & $6.86$ & $6.79$ & $\mathbf{6.67}$ & $6.86$ & $\mathbf{-21\%}^{*}$ & $-18\%^{*}$ & $-6\%$ \\
+    & & 20 & $8.67$ & $8.64$ & $8.28$ & $\mathbf{7.84}$ & $7.86$ & $\mathbf{-25\%}^{*}$ & $-20\%^{*}$ & $-8\%$ \\
+    & & 30 & $11.5$ & $11.2$ & $10.7$ & $9.78$ & $\mathbf{8.99}$ & $-19\%^{*}$ & $\mathbf{-20\%}^{*}$ & $-10\%^{*}$ \\
+    \midrule
+    Rössler & 0.1 & 10 & $8.27$ & $8.03$ & $7.17$ & $\mathbf{7.16}$ & $7.22$ & $\mathbf{-21\%}^{*}$ & $-15\%^{*}$ & $-10\%$ \\
+    & & 20 & $10.5$ & $10.0$ & $8.80$ & $8.37$ & $\mathbf{7.99}$ & $\mathbf{-20\%}^{*}$ & $-16\%^{*}$ & $-11\%^{*}$ \\
+    & & 30 & $15.9$ & $15.2$ & $13.3$ & $12.5$ & $\mathbf{9.56}$ & $-3\%$ & $\mathbf{-13\%}^{*}$ & $-6\%$ \\
+    \midrule
+    Lorenz-63 & 0.05 & 10 & $\mathbf{8.26}$ & $8.90$ & $11.7$ & $33.4$ & $514$ & $\mathbf{+2\%}$ & $+76\%^{*}$ & $+123\%^{*}$ \\
+    & & 20 & $68.3$ & $53.5$ & $\mathbf{45.5}$ & $82.5$ & $771$ & $0\%$ & $\mathbf{-9\%}$ & $+1\%$ \\
+    & & 30 & $163$ & $155$ & $\mathbf{132}$ & $173$ & $861$ & $-31\%^{*}$ & $\mathbf{-37\%}^{*}$ & $-35\%^{*}$ \\
+    \bottomrule
+  \end{tabular*}
+\end{table}
