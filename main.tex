@@ -987,11 +987,12 @@ The setup is that of the equal-budget regime (Section~\ref{sec:regimes}), applie
   \caption{Cost of the precomputation on the Santa Fe laser as a fraction of the budget $B(T_B)$ (in rollout steps), and the number of epochs that remain for training (median over seeds). One rollout step of the MLP costs about 4\,300 FLOPs. The neighbor divergence (LM, LMR, WL) costs $1.2 \times 10^{9}$ FLOPs and the analog FSLE (ET) $4.2 \times 10^{8}$ FLOPs. LMR trains for as many epochs as LM. LS and VS need no precomputation and train for $20\,T_B$ epochs. Last column: rollout steps used by VS as a fraction of $B$ (median over seeds); all other methods stay within $B$.}
   \label{tab:santafe-cost}
   \small
-  \begin{tabular}{c r r r r r r r}
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} c r rr rrr r}
     \toprule
-    & & \multicolumn{2}{c}{Precomputation (\% of $B$)} & \multicolumn{3}{c}{Epochs} & Steps used (\% of $B$) \\
+    & & \multicolumn{2}{c}{Precomputation} & \multicolumn{3}{c}{Epochs} & Steps used \\
     \cmidrule(lr){3-4}\cmidrule(lr){5-7}\cmidrule(lr){8-8}
-    $T_B$ & $B$ (rollout steps) & LM, LMR, WL & ET & LM, LMR & WL & ET & VS \\
+    $T_B$ & $B$ & LM, LMR, WL & ET & LM, LMR & WL & ET & VS \\
     \midrule
     1  & 141\,140   & 196\% & 68\% & -- & -- & 7 & 100\% \\
     2  & 423\,380   & 65\%  & 23\% & 11 & 3  & 24 & 100\% \\
@@ -999,7 +1000,7 @@ The setup is that of the equal-budget regime (Section~\ref{sec:regimes}), applie
     5  & 2\,116\,300 & 13\%  & 4.5\% & 53 & 27 & 58 & 123\% \\
     10 & 7\,756\,100 & 3.6\% & 1.2\% & 107 & 107 & 109 & 141\% \\
     \bottomrule
-  \end{tabular}
+  \end{tabular*}
 \end{table}
 
 \subsection{Results}
