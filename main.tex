@@ -1028,7 +1028,7 @@ The Lyapunov-mean method combines two ideas: a mean horizon derived from the max
 \subsection{Longer Training versus Horizon Choice}
 \label{sec:disc-training-length}
 
-The equal-budget regime compares one adaptive model with a sweep of ten 20-epoch models, so the adaptive model trains for considerably longer: 110 to 216 epochs for LM and about 110 epochs for ET (Table~\ref{tab:budget-accounting}). At equal training length, LM no longer beats the best fixed-horizon model and is slightly worse than it (Section~\ref{sec:results-lm}), and on the Santa Fe laser, even LS, which uses no information about the dynamics, beats the grid search (Section~\ref{sec:santafe-results}). Part of the equal-budget gain is therefore a gain from spending the budget on a single model rather than on the search. The 200-epoch fixed-horizon models at $T_{\mathrm{base}}$ indicate how large this part is. For $T_{\mathrm{base}} \le 6$, they cost 0.7 to 1.1 times the budget $B$, and the pooled error of the equal-budget LM is between 8\% lower and 4\% higher than theirs. A single fixed-horizon model at $T_{\mathrm{base}}$ thus achieves most of the gain, and mixing horizons around $T_{\mathrm{base}}$ adds little. The choice of the horizon itself remains important: on Lorenz-96 at $\Delta t = 0.1$, the 200-epoch model at $T = 10$ has more than twice the error of the one at $T_{\mathrm{base}} = 4$. For $T_{\mathrm{base}} \ge 8$, 200 epochs exceed the budget considerably, so there the comparison favors the fixed-horizon model. The Lyapunov rule nevertheless has a practical value that does not depend on this comparison: it provides a horizon without a search, and its base horizon lies in the same range of Lyapunov times as the 200-epoch optima of both Lorenz systems (Section~\ref{sec:results-horizons}).
+The equal-budget regime compares one adaptive model with a sweep of ten 20-epoch models, so the adaptive model trains for considerably longer: 110 to 216 epochs for LM and about 110 epochs for ET (Table~\ref{tab:budget-accounting}). At equal training length, LM no longer beats the best fixed-horizon model and is slightly worse than it (Section~\ref{sec:results-lm}), and on the Santa Fe laser, even LS, which uses no information about the dynamics, beats the grid search (Section~\ref{sec:santafe-results}). Part of the equal-budget gain is therefore a gain from spending the budget on a single model rather than on the search. The 200-epoch fixed-horizon models at $T_{\mathrm{base}}$ indicate how large this part is. A single fixed-horizon model at $T_{\mathrm{base}}$ achieves most of the gain, and mixing horizons around $T_{\mathrm{base}}$ adds little. The choice of the horizon itself remains important: on Lorenz-96 at $\Delta t = 0.1$, the 200-epoch model at $T = 10$ has more than twice the error of the one at $T_{\mathrm{base}} = 4$. For $T_{\mathrm{base}} \ge 8$, 200 epochs exceed the budget considerably, so there the comparison favors the fixed-horizon model. The Lyapunov rule nevertheless has a practical value that does not depend on this comparison: it provides a horizon without a search, and its base horizon lies in the same range of Lyapunov times as the 200-epoch optima of both Lorenz systems (Section~\ref{sec:results-horizons}).
 
 \subsection{Error Truncation: Tolerance or Curriculum?}
 \label{sec:disc-et}
@@ -1066,7 +1066,7 @@ First, we showed that the optimal horizon depends on the task considered and the
 We also tried to incorporate the information about local instability into training by mapping finite-time Lyapunov exponents to sample-wise horizons. However, this approach did not show a consistent improvement in the dynamical systems considered, giving similar results to its variant with randomized mapping. Diagnostics show why: even an oracle choice of the horizon for every sample improves on the best single horizon by at most 9\%, and on Lorenz-63, the FTLE does not correlate with the error of the trained model at all.
 
 \paragraph{RQ3: Error truncation.}
-Finally, we let the model itself decide how far each sample is rolled out, by truncating the rollout loss once the forecast error exceeds a tolerance derived from the finite-size Lyapunov exponent. This error-truncated training needs no search over the horizon and no per-system tuning of the tolerance, makes long training horizons usable where fixed-horizon training collapses, and is the only method that significantly improves on the fixed-horizon baseline on the Rössler system. Its weakness lies in systems whose finite-size Lyapunov exponent has no knee, where the tolerance has to fall back to a default value taken from a tolerance sweep on Lorenz-96, and the experiments cannot yet distinguish the knee rule from such a constant tolerance: interpolated between the coarse thresholds, the knee lies close to the best tolerance, but it hardly varies between the tested systems.
+Finally, we let the model itself decide how far each sample is rolled out, by truncating the rollout loss once the forecast error exceeds a tolerance derived from the finite-size Lyapunov exponent. This error-truncated training needs no search over the horizon and no per-system tuning of the tolerance, makes long training horizons usable where fixed-horizon training collapses, and is the only method that significantly improves on the fixed-horizon baseline on the Rössler system. Its weakness lies in systems whose finite-size Lyapunov exponent has no knee, where the tolerance has to fall back to a default value, and the experiments cannot yet distinguish the knee rule from such a constant tolerance: interpolated between the coarse thresholds, the knee lies close to the best tolerance, but it hardly varies between the tested systems.
 
 \paragraph{RQ4: Measured data.}
 On a measured signal, the Santa Fe laser, both approaches can be used without the governing equations: the local instability and the finite-size Lyapunov exponent are estimated from neighboring states of the recording, at a cost that is charged to the budget. Under an equal budget, every adaptive method beats the best model of the fixed-horizon sweep and reduces its multi-step error by 39 to 51\%. On this data set, however, the gain comes from spending the budget on a single, longer-trained model rather than from the dynamics-based horizon choice, which does not outperform the validation-guided search.
@@ -1096,9 +1096,7 @@ The test on the Santa Fe laser (Section~\ref{sec:real-world}) shows that the met
 
 Tables~\ref{tab:nrmse} and~\ref{tab:smape} repeat the pooled comparison of Section~\ref{sec:summary} with NRMSE and SMAPE instead of MSE. The fixed-horizon references are kept at the MSE-selected $T^*_{\mathrm{all}}$, so the tables test whether the conclusions depend on the error measure, not whether another horizon would be optimal for it.
 
-The NRMSE ranking agrees with the MSE ranking in almost all configurations. The budget-matched LM is better than the best 20-epoch fixed-horizon model on Lorenz-63 and Lorenz-96; on Rössler, it is better at $\Delta t = 0.05$ and within $0.1$ of it at the other two timesteps; at 200 epochs, LM is within 5\% of the best fixed-horizon model. The collapse of LS and VS on Rössler at $\Delta t = 0.05$ and on Lorenz-96 is equally visible.
-
-SMAPE agrees with this picture on Lorenz-63 and Lorenz-96, but favors the budget-matched LM on Rössler at $\Delta t = 0.05$ and $0.08$, although it is slightly worse than the fixed-horizon model in MSE at $\Delta t = 0.08$. SMAPE is large for Rössler and Lorenz-96 because their coordinates frequently pass through zero, where the relative error is dominated by the small denominator; it is therefore not suited to compare systems with each other.
+The NRMSE ranking agrees with the MSE ranking in almost all configurations. SMAPE agrees with this picture on Lorenz-63 and Lorenz-96, but favors the budget-matched LM on Rössler at $\Delta t = 0.05$ and $0.08$, although it is slightly worse than the fixed-horizon model in MSE at $\Delta t = 0.08$. SMAPE is large for Rössler and Lorenz-96 because their coordinates frequently pass through zero, where the relative error is dominated by the small denominator; it is therefore not suited to compare systems with each other.
 
 \section{Stopping Rule of the Validation-Guided Horizon Search}
 \label{app:vs}
@@ -1107,7 +1105,7 @@ The validation score of VS (Section~\ref{sec:vs}) is the MSE averaged uniformly 
 
 A stage lasts at least five and at most twenty epochs. After the minimum duration, a stage ends once the smoothed score has failed to improve by more than 1\% (relative to its best value within the stage) for three consecutive epochs. At each stage boundary, the current parameters and the smoothed score are cached as the single candidate for that horizon. In the selection phase, ties between cached scores are resolved in favor of the longer horizon.
 
-\section{Budget Accounting of the Equal-Budget Models}
+\section{Budget Accounting of the Models}
 \label{app:budget}
 
 Table~\ref{tab:budget-accounting} lists, for the equal-budget LM and ET models on the simulated systems (Sections~\ref{sec:lm} and~\ref{sec:et}), the share of the budget $B$ charged for the precomputation and the number of epochs that remain for training; both are the same for all 20 seeds. The budget $B$ equals 200 epochs at the mean horizon $5.5$ of the sweep. An LM batch is charged its longest horizon, which is almost always the upper end $T_{\mathrm{h}} = \min(T_{\mathrm{base}} + 1, T_{\max})$ of its range, so LM trains for about $200 \cdot 5.5 / T_{\mathrm{h}}$ epochs, i.e., longer when $T_{\mathrm{base}}$ is short. An ET batch is always charged $T_{\max} = 10$ steps, so ET trains for about 110 epochs on every system.
@@ -1138,7 +1136,7 @@ Table~\ref{tab:budget-accounting} lists, for the equal-budget LM and ET models o
   \end{tabular}
 \end{table}
 
-\section{Computation of the Finite-Size Lyapunov Exponent}
+\section{Finite-Size Lyapunov Exponent Computation}
 \label{app:fsle}
 
 The FSLE (Section~\ref{sec:fsle}) that sets the tolerance of ET (Section~\ref{sec:et}) is computed with the true equations of the system, in the normalization of the training data. 2\,000 states are taken from the validation trajectory, each is perturbed by a random vector of normalized RMSE $10^{-8}$, and both copies are integrated with RK4 ($\Delta t = 0.01$) for 40 time units. The thresholds are spaced by $q = \sqrt{2}$, and a threshold is used only if more than half of the trajectories reach it.
@@ -1153,14 +1151,14 @@ Figures~\ref{fig:validation-curves-lm} and~\ref{fig:validation-curves-et} repeat
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{figs/validation_curves_lm.pdf}
-  \caption{Validation curves of the 200-epoch fixed-horizon models (solid, as in Figure~\ref{fig:validation-curves}) with the median validation MSE of LM trained for 200 epochs (dashed) at the same validation horizon $T_{\mathrm{val}}$ (color). A dashed line below the minimum of the solid curve of the same color means that LM beats every fixed horizon at that $T_{\mathrm{val}}$.}
+  \caption{Validation curves of the 200-epoch fixed-horizon models (solid) with the median validation MSE of LM trained for 200 epochs (dashed) at the same validation horizon $T_{\mathrm{val}}$ (color). A dashed line below the minimum of the solid curve of the same color means that LM beats every fixed horizon at that $T_{\mathrm{val}}$.}
   \label{fig:validation-curves-lm}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{figs/validation_curves_et.pdf}
-  \caption{Validation curves of the 200-epoch fixed-horizon models (solid, as in Figure~\ref{fig:validation-curves}) with the median validation MSE of ET trained for 200 epochs (dashed) at the same validation horizon $T_{\mathrm{val}}$ (color). A dashed line below the minimum of the solid curve of the same color means that ET beats every fixed horizon at that $T_{\mathrm{val}}$.}
+  \caption{Validation curves of the 200-epoch fixed-horizon models (solid) with the median validation MSE of ET trained for 200 epochs (dashed) at the same validation horizon $T_{\mathrm{val}}$ (color). A dashed line below the minimum of the solid curve of the same color means that ET beats every fixed horizon at that $T_{\mathrm{val}}$.}
   \label{fig:validation-curves-et}
 \end{figure}
 
@@ -1175,6 +1173,6 @@ The two phases run in this order by default. \texttt{train} trains every model o
 
 In the equal-budget regime, the script trains the fixed-horizon sweep $T = 1, \dots, 10$ at 20 epochs per horizon, and LM and ET with the rollout-step budget of this sweep (Section~\ref{sec:budget-based}). In the 200-epoch regime, it trains the fixed-horizon models $T = 1, \dots, 10$ and all adaptive methods for 200 epochs. The script covers the three simulated systems with the $3 \times 10$ network. The $5 \times 5$ Rössler network (Section~\ref{sec:results-rossler-small}) and the Santa Fe laser (Section~\ref{sec:santafe-methods}), whose recording is not part of the repository, are trained with the training command of the code directly.
 
-The supplementary experiments were one-off runs and are not covered by the script: the tolerance sweep of ET and the relative tolerance, the training horizons $T > 10$ and ET with $T_{\max} = 30$, the variation of the Lorenz-96 forcing, the spread and inverted LM schedules, the epoch sweep, and the FTLE diagnostics. They use the same training and evaluation code with different command-line arguments.
+The supplementary experiments were one-off runs and are not covered by the script. They use the same training and evaluation code with different command-line arguments.
 
 \end{document}
