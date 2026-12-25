@@ -743,7 +743,14 @@ The estimated MLE is stable across timesteps and agrees with literature values \
 VS collapses on Rössler at $\Delta t = 0.05$ and on Lorenz-96 (Section~\ref{sec:results-vs}). Wherever it trains successfully, it selects a horizon at least as long as $T^*_{\mathrm{all}}$, and usually longer: on Lorenz-63, the selected horizon grows from 0.45 to 0.68 Lyapunov times with the timestep, whereas the optimum stays between 0.36 and 0.54. This bias follows from the design of the method: the curriculum ends only after 52 to 82 epochs (median over seeds), so a candidate for a longer horizon has been trained for more epochs, and its validation score reflects the extra training time and not only the horizon. On Lorenz-96, the curriculum ends after the minimum stage length at every horizon (52 epochs), so the selected horizon carries no information.
 
 \paragraph{Error truncation.}
-Of the three systems, only Lorenz-96 has a knee in its FSLE: $\lambda(\delta)$ first drops below $0.75\,\lambda_{\max}$ between the thresholds $0.74$ and $1.05$, so the tolerance is the center of this interval, $\theta = \delta^* = 0.88$ (Appendix~\ref{app:fsle}). The FSLE of Lorenz-63 and Rössler has no knee below saturation, and ET falls back to $\theta = 0.7$. With either tolerance, ET does not select a shorter horizon. At the end of training, its mean training horizon $\bar T_{\mathrm{ET}}$ is practically $T_{\max}$ on Rössler and Lorenz-63, and it falls clearly below $T_{\max}$ only on Lorenz-96 at the two larger timesteps ($\bar T_{\mathrm{ET}} = 9.5$ and $9.1$). Measured in Lyapunov times, ET therefore trains on longer rollouts than LM and VS, up to 2.3 times $T^*_{\mathrm{all}}$. Its tolerance acts mainly early in training, when the forecast errors are still large (Section~\ref{sec:et}). On Lorenz-63 at the larger timesteps, where the optimum is much shorter than $T_{\max}$, this long training horizon makes ET worse than the best fixed-horizon model, as shown in Section~\ref{sec:results-et}.
+Of the three systems, only Lorenz-96 has a knee in its FSLE: $\lambda(\delta)$ first drops below $0.75\,\lambda_{\max}$ between the thresholds $0.74$ and $1.05$, so the tolerance is the center of this interval, $\theta = \delta^* = 0.88$ (Appendix~\ref{app:fsle}). The FSLE of Lorenz-63 and Rössler has no knee below saturation, and ET falls back to $\theta = 0.7$. With either tolerance, ET does not select a shorter horizon. At the end of training, its mean training horizon $\bar T_{\mathrm{ET}}$ is practically $T_{\max}$ on Rössler and Lorenz-63, and it falls clearly below $T_{\max}$ only on Lorenz-96 at the two larger timesteps ($\bar T_{\mathrm{ET}} = 9.5$ and $9.1$). Measured in Lyapunov times, ET therefore trains on longer rollouts than LM and VS, up to 2.3 times $T^*_{\mathrm{all}}$. Its tolerance acts mainly early in training, when the forecast errors are still large (Section~\ref{sec:et}). Figure~\ref{fig:et-horizon} shows this implicit curriculum in the trained models: averaged over the first epoch, the horizon is between 5.6 and 8.9 steps (median over seeds). On Rössler, it exceeds 9.9 steps within ten epochs, whereas on Lorenz-96 it is still growing after 50 epochs at the two larger timesteps. On Lorenz-63 at the larger timesteps, where the optimum is much shorter than $T_{\max}$, this long training horizon makes ET worse than the best fixed-horizon model, as shown in Section~\ref{sec:results-et}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figs/et_horizon.pdf}
+  \caption{Measured mean training horizon $\bar T_{\mathrm{ET}}$ of the ET models in each of the 200 training epochs (line: median over 20 seeds; band: full range over seeds; logarithmic epoch axis). The dashed line marks the rollout cap $T_{\max} = 10$.}
+  \label{fig:et-horizon}
+\end{figure}
 
 \paragraph{Upper bound from the lap duration.}
 For Lorenz-63, the mean lap duration gives an upper bound of about 14, 9, and 7 steps at $\Delta t = 0.05, 0.08, 0.1$ (Section~\ref{sec:lm-idea}, Figure~\ref{fig:lorenz-laps}). All optimal horizons $T^*$ and $T_{\mathrm{base}}$ lie below this bound at every timestep. The horizon selected by VS slightly exceeds it at $\Delta t = 0.1$, and the horizon of ET exceeds it at both larger timesteps, which are exactly the configurations in which ET is worse than the best fixed-horizon model (Section~\ref{sec:results-et}).
@@ -913,6 +920,15 @@ For Lorenz-63 at the smallest timestep and for Rössler, $T^*_{\mathrm{all}}$ li
 \end{figure}
 
 All models are trained and selected on rollouts of at most ten steps. To test whether the differences persist beyond this window, we compare the models by their valid prediction time (VPT), i.e., how long their forecasts stay close to the true trajectory (Figure~\ref{fig:vpt}; definition in Section~\ref{sec:reporting}).
+
+Figure~\ref{fig:forecast-example} illustrates what these differences mean for a single forecast. On Lorenz-63, the forecasts leave the true trajectory one after another: first the model trained on single steps, then the one trained at $T^*_{\mathrm{all}}$, and last ET. On Lorenz-96, the single-step model fails almost immediately and then oscillates only weakly around the mean, whereas the other two models lose the true trajectory later but keep an amplitude closer to that of the true system.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figs/forecast_example.pdf}
+  \caption{Example forecasts of 200-epoch models at $\Delta t = 0.08$ from one validation state of (a)~Lorenz-63 and (b)~Lorenz-96. Top: first state coordinate; bottom: NRMSE over all coordinates, with the VPT threshold $\epsilon = 0.5$ (dotted). The examples are chosen to be typical: for each method, the seed with the median VPT is shown, and the initial state is one at which the VPTs of the three models are closest to their medians over the validation split.}
+  \label{fig:forecast-example}
+\end{figure}
 
 \paragraph{Fixed horizon.}
 On Lorenz-63, the VPT keeps increasing with the training horizon beyond $T^*_{\mathrm{all}}$: the ten-step MSE favors shorter horizons than long-term stability does. On Lorenz-96, the opposite happens at the larger timesteps: models trained at the longest horizons lose their forecast skill almost entirely, which suggests that 200 epochs are not enough for long-horizon training on this system.
