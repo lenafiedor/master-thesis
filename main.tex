@@ -253,14 +253,7 @@ where $M_W(\mathbf{x}_m)$ is the tangent map $M(t)$ of Eq.~\eqref{eq:lyapunov-sp
     \label{fig:lorenz-lle-histogram}
 \end{figure}
 
-Figure~\ref{fig:lorenz-ftle-horizon} compares the leading LLE with the FTLE along the same stretch of a Lorenz-63 trajectory. The FTLE is largest on the central part of the attractor, where the trajectory descends between the two wings toward the saddle at the origin and it is decided on which wing it continues: nearby states can end up on different wings. The largest LLEs lie further along the flow, at the bottom of the wings. The FTLE of a state is determined by the expansion the trajectory undergoes during the next $W$ steps, which it reaches about three steps later. Consequently, the FTLE and the LLE at the same state are almost uncorrelated (Spearman $r_s = -0.17$), whereas the FTLE correlates with the LLE averaged over the same window ($r_s = 0.61$). States at the bottom of the wings have a large LLE but a small FTLE, since the expansion there is followed by contraction as the trajectory climbs the wing, and a perturbation grows only little over the full window. On the outer loops of the wings, the FTLE is small. Panel~(c) shows the training horizons that the Lyapunov-mean method of Section~\ref{sec:lm} derives from the FTLE; we return to it there.
-
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=\textwidth]{figs/lorenz_ftle_horizon_heatmap.pdf}
-    \caption{Lorenz-63 training trajectory at $\Delta t = 0.08$ colored by (a)~the leading local Lyapunov exponent $\lambda^{\mathrm{loc}}_1$ (as in Figure~\ref{fig:lorenz-lle-heatmap}, but at the model timestep), (b)~the forward FTLE $\Lambda_m$ over $W = 6$ steps, and (c)~the training horizon $T_m$ that the Lyapunov-mean method assigns to each state. States with a large FTLE receive the shortest horizon.}
-    \label{fig:lorenz-ftle-horizon}
-\end{figure}
+Figure~\ref{fig:lorenz-ftle-horizon}(a,\,b) in Section~\ref{sec:lm} compares the leading LLE with the FTLE along the same stretch of a Lorenz-63 trajectory. The FTLE is largest on the central part of the attractor, where the trajectory descends between the two wings toward the saddle at the origin and it is decided on which wing it continues: nearby states can end up on different wings. The largest LLEs lie further along the flow, at the bottom of the wings. The FTLE of a state is determined by the expansion the trajectory undergoes during the next $W$ steps, which it reaches about three steps later. Consequently, the FTLE and the LLE at the same state are almost uncorrelated (Spearman $r_s = -0.17$), whereas the FTLE correlates with the LLE averaged over the same window ($r_s = 0.61$). States at the bottom of the wings have a large LLE but a small FTLE, since the expansion there is followed by contraction as the trajectory climbs the wing, and a perturbation grows only little over the full window. On the outer loops of the wings, the FTLE is small.
 
 \subsection{Finite-Size Lyapunov Exponent}
 \label{sec:fsle}
@@ -409,7 +402,7 @@ All models are evaluated on the validation split at $T_{\mathrm{val}} \in \{1, \
 
 Each method is compared with the best fixed-horizon model of the same training regime (Section~\ref{sec:regimes}): models trained under the equal budget with fixed-horizon models trained for 20 epochs, and all 200-epoch models with fixed-horizon models trained for 200 epochs. The reference horizon $T^*$ is the one with the lowest validation MSE, chosen separately for each scope and regime.
 
-The result tables (Section~\ref{sec:results-main}) give the median MSE with its standard deviation over seeds, and the number of seeds on which a method beats the reference. Significance is assessed with a two-sided exact sign test, Holm-corrected within each block of a table. The results in other error measures, the normalized root mean squared error (NRMSE) and the symmetric mean absolute percentage error (SMAPE), are given in Appendix~\ref{app:metrics}; forecasts beyond the training window are evaluated with the valid prediction time (VPT) in Section~\ref{sec:long-horizon}.
+The result tables (Appendix~\ref{app:results}) give the median MSE with its standard deviation over seeds, and the number of seeds on which a method beats the reference. Significance is assessed with a two-sided exact sign test, Holm-corrected within each block of a table. The results in other error measures, the normalized root mean squared error (NRMSE) and the symmetric mean absolute percentage error (SMAPE), are given in Appendix~\ref{app:metrics}; forecasts beyond the training window are evaluated with the valid prediction time (VPT) in Section~\ref{sec:long-horizon}.
 
 \paragraph{Valid prediction time.}
 To test whether the differences between models persist beyond the training and validation window, we also measure the valid prediction time (VPT), i.e., how long their forecasts stay close to the true trajectory. Every model is rolled out from each validation sample for 100 steps (500 for Rössler, whose errors grow more slowly). The VPT of a single forecast is the number of rollout steps before its normalized root mean squared error (NRMSE), i.e., the RMSE over the state coordinates in normalized units, first exceeds a threshold $\epsilon$. Forecasts that never exceed the threshold are censored at the rollout length. We use $\epsilon = 0.5$, i.e., half of the standard deviation of a coordinate over the attractor. The VPT of a model is the mean over all validation samples, and it is converted to Lyapunov times by multiplying it by $\Delta t \, \hat\lambda_{\max}$, so that it can be compared across systems and timesteps.
@@ -579,7 +572,14 @@ Interpretation:
 
 This mapping is illustrated in Figure~\ref{fig:horizon-schematic-lm}.
 
-Figure~\ref{fig:lorenz-ftle-horizon}(c) (Section~\ref{sec:lyapunov}) shows the horizons that this mapping assigns on the Lorenz-63 training trajectory at $\Delta t = 0.08$, where $T_{\mathrm{base}} = 6$ and $T_m \in \{5, 6, 7\}$ (27\%, 35\%, and 38\% of the samples). In line with the FTLE in panel~(b), the shortest horizon goes to the central part of the attractor and the longest goes to the outer loops around $C_{\pm}$ and to the bottom of the wings.
+Figure~\ref{fig:lorenz-ftle-horizon}(c) shows the horizons that this mapping assigns on the Lorenz-63 training trajectory at $\Delta t = 0.08$, where $T_{\mathrm{base}} = 6$ and $T_m \in \{5, 6, 7\}$ (27\%, 35\%, and 38\% of the samples). In line with the FTLE in panel~(b), the shortest horizon goes to the central part of the attractor and the longest goes to the outer loops around $C_{\pm}$ and to the bottom of the wings.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figs/lorenz_ftle_horizon_heatmap.pdf}
+    \caption{Lorenz-63 training trajectory at $\Delta t = 0.08$ colored by (a)~the leading local Lyapunov exponent $\lambda^{\mathrm{loc}}_1$ (as in Figure~\ref{fig:lorenz-lle-heatmap}, but at the model timestep), (b)~the forward FTLE $\Lambda_m$ over $W = 6$ steps, and (c)~the training horizon $T_m$ that the Lyapunov-mean method assigns to each state. States with a large FTLE receive the shortest horizon.}
+    \label{fig:lorenz-ftle-horizon}
+\end{figure}
 
 Each sample is rolled out auto-regressively for its own horizon $T_m$, and its loss is the MSE averaged over these $T_m$ steps.
 
@@ -690,6 +690,8 @@ This section reports the results on the Rössler, Lorenz-63, and Lorenz-96 syste
 
 Fixed-horizon models are trained at a single horizon $T \in \{1, \dots, 10\}$ for 20 or 200 epochs; the best of them serves as the reference for all other methods (Section~\ref{sec:fixed-horizon}).
 
+Figure~\ref{fig:validation-curves} shows the validation error of the 200-epoch models for each validation horizon separately. On Lorenz-96, and on Lorenz-63 at the two larger timesteps, most curves have a minimum inside the search range, whereas on Rössler they flatten out toward long training horizons. In every configuration, the best training horizon is longer for $T_{\mathrm{val}} = 10$ than for $T_{\mathrm{val}} = 1$. Figure~\ref{fig:fixed-horizon-curves} pools the error over all $T_{\mathrm{val}}$ and compares the two training lengths.
+
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\textwidth]{figs/validation_curves.pdf}
@@ -727,7 +729,7 @@ After 200 epochs, the best horizon for one-step accuracy is consistently shorter
 \paragraph{Rössler.}
 For Rössler, the error keeps decreasing up to the longest tested horizon after 200 epochs ($T^*_{\mathrm{all}} = 10$ at every timestep), so the optimum lies at the boundary of the search range. Moreover, the cross-validation curves are almost flat for $T \in \{5, \dots, 10\}$ (Figure~\ref{fig:validation-curves}): the differences between these training horizons are smaller than the spread over seeds, so the location of the optimum carries little information. At $\Delta t = 0.08$ and $0.1$, the best 20-epoch model even has a lower pooled error than the best 200-epoch model (Figure~\ref{fig:fixed-horizon-curves}, Table~\ref{tab:results-rossler}), but these differences are smaller than the standard deviation over seeds, so longer training brings no measurable gain on this system. The low variation stems from the fact that the forecasting task is too easy in the case of the Rössler system. Its estimated MLE ($\hat\lambda_{\max} \approx 0.19$, Table~\ref{tab:horizons}) is almost five times smaller than that of Lorenz-63, so even the longest rollout of $\tau = 1.00$ covers only $0.2$ Lyapunov times, and an MLP with three hidden layers of 10 neurons has enough capacity to approximate the one-step map so accurately that the rollout error stays small at every training horizon. The horizon is then not a binding constraint, and the methods that only choose the horizon have no room to improve on the fixed-horizon baseline; error truncation, which changes the training objective itself, is the exception (Section~\ref{sec:results-et}).
  
-There are two ways to make the problem harder: extending the range of horizons or reducing the capacity of the model. For Rössler, the Lyapunov-based base horizon would lie between 23 and 47 steps (Table~\ref{tab:horizons}), so extending the range far enough would break the comparability of the validation horizons across systems and multiply the cost of the fixed-horizon grid search. Since we wanted to keep the set of training and validation horizons consistent across all systems, we decided instead to increase the task difficulty by using a simplified neural network architecture with two hidden layers of 5 neurons ($5 \times 5$) instead of three hidden layers of 10 neurons ($3 \times 10$) that we use in both Lorenz systems. Everything else (data, optimizer, epochs, seeds, rollout budget, and Lyapunov fraction $\gamma$) is unchanged. With less capacity, the one-step map is approximated less accurately, model errors accumulate faster along the rollout, and the choice of the training horizon matters again. We report the $5 \times 5$ results as a supplementary experiment next to the original Rössler results (Table~\ref{tab:results-rossler_small}, Section~\ref{sec:results-rossler-small}); the other tables and figures refer to the $3 \times 10$ architecture.
+There are two ways to make the problem harder: extending the range of horizons or reducing the capacity of the model. For Rössler, the Lyapunov-based base horizon would lie between 23 and 47 steps (Table~\ref{tab:horizons}), so extending the range far enough would break the comparability of the validation horizons across systems and multiply the cost of the fixed-horizon grid search. Since we wanted to keep the set of training and validation horizons consistent across all systems, we decided instead to increase the task difficulty by using a simplified neural network architecture with two hidden layers of 5 neurons ($5 \times 5$) instead of three hidden layers of 10 neurons ($3 \times 10$) that we use in both Lorenz systems. Everything else (data, optimizer, epochs, seeds, rollout budget, and Lyapunov fraction $\gamma$) is unchanged. With less capacity, the one-step map is approximated less accurately, model errors accumulate faster along the rollout, and the choice of the training horizon matters again. We report the $5 \times 5$ results as a supplementary experiment in Section~\ref{sec:results-rossler-small} (Table~\ref{tab:results-rossler_small}); the other tables and figures refer to the $3 \times 10$ architecture.
 
 \subsection{Selected Horizons}
 \label{sec:results-horizons}
@@ -761,16 +763,11 @@ All methods train on $T_{\max} = 10$ or very close to it, which coincides with t
 \subsection{Main Comparison}
 \label{sec:results-main}
 
-\input{tables/table_rossler}
-\input{tables/table_rossler_small}
-\input{tables/table_lorenz}
-\input{tables/table_lorenz96}
+The fixed-horizon results show that the optimal training horizon has to be found by a grid search, and that its outcome depends on the training budget and on the evaluation scope. The adaptive methods in the following subsections try to avoid this search: each trains a single model, either with the budget of the full 20-epoch sweep or for the 200 epochs of one fixed-horizon model (Section~\ref{sec:regimes}), and the question is whether this model matches the best fixed-horizon model of the same regime.
 
-The fixed-horizon results show that the optimal training horizon has to be found by a grid search, and that its outcome depends on the training budget and on the evaluation scope. The adaptive methods in the following subsections try to avoid this search: each trains a single model, either with the budget of the full 20-epoch sweep or for the 200 epochs of one fixed-horizon model (Section~\ref{sec:regimes}), and the question is whether this model matches the best fixed-horizon model of the same regime (Tables~\ref{tab:results-rossler}-\ref{tab:results-lorenz96}).
+Figures~\ref{fig:mse-heatmap-budget} and~\ref{fig:mse-heatmap-200} compare the median errors in the two regimes; the full tables, with the spread over seeds, the number of wins, and the significance tests, are in Appendix~\ref{app:results}. Figure~\ref{fig:method-curves} shows how the errors of all methods develop along the rollout.
 
-Figures~\ref{fig:mse-heatmap-budget} and~\ref{fig:mse-heatmap-200} condense these tables for the two regimes, and Figure~\ref{fig:method-curves} shows how the errors of all methods develop along the rollout.
-
-The two scopes of the tables hide that the ranking of the methods can change with the validation horizon. This is most visible on Lorenz-63 at $\Delta t = 0.1$ (Figure~\ref{fig:method-curves}): WL has the lowest error of all plotted models at $T_{\mathrm{val}} = 1$, but the highest of all 200-epoch models at $T_{\mathrm{val}} = 10$. ET shows the opposite pattern, with one of the highest one-step errors and the lowest error at $T_{\mathrm{val}} = 10$. On Rössler, in contrast, the curves are nearly parallel, so the ranking hardly depends on $T_{\mathrm{val}}$.
+The two scopes hide that the ranking of the methods can change with the validation horizon. This is most visible on Lorenz-63 at $\Delta t = 0.1$ (Figure~\ref{fig:method-curves}): WL has the lowest error of all plotted models at $T_{\mathrm{val}} = 1$, but the highest of all 200-epoch models at $T_{\mathrm{val}} = 10$. ET shows the opposite pattern, with one of the highest one-step errors and the lowest error at $T_{\mathrm{val}} = 10$. On Rössler, in contrast, the curves are nearly parallel, so the ranking hardly depends on $T_{\mathrm{val}}$.
 
 \begin{figure}[htbp]
   \centering
@@ -945,6 +942,8 @@ On Lorenz-96 and on Rössler at the smallest timestep, LS and VS models lose the
 \subsection{Rössler with a Reduced Architecture}
 \label{sec:results-rossler-small}
 
+\input{tables/table_rossler_small}
+
 Rössler is the exception in the results so far: LM, which improves on the best fixed-horizon model on both Lorenz systems, brings no gain there. It is also the least chaotic of the three systems. Its estimated MLE ($\hat\lambda_{\max} \approx 0.19$) is about five times smaller than that of Lorenz-63 and six times smaller than that of Lorenz-96, so even ten model steps cover only a fraction of a Lyapunov time (Table~\ref{tab:horizons}). To test whether the missing gains on Rössler are due to the task being too easy (Section~\ref{sec:results-fixed}), we repeated all Rössler experiments with the $5 \times 5$ MLP (Table~\ref{tab:results-rossler_small}). The estimated MLE does not depend on the model, so the base horizon of LM is again clipped to $T_{\mathrm{base}} = 10$.
 
 \paragraph{The horizon matters again.}
@@ -1112,6 +1111,15 @@ The test on the Santa Fe laser (Section~\ref{sec:real-world}) shows that the met
 
 \clearpage
 \appendix
+
+\section{Detailed Results}
+\label{app:results}
+
+Tables~\ref{tab:results-rossler}, \ref{tab:results-lorenz}, and~\ref{tab:results-lorenz96} give the full results behind the main comparison (Section~\ref{sec:results-main}) for the three simulated systems. The $5 \times 5$ Rössler results are in Section~\ref{sec:results-rossler-small}.
+
+\input{tables/table_rossler}
+\input{tables/table_lorenz}
+\input{tables/table_lorenz96}
 
 \section{Additional Error Metrics}
 \label{app:metrics}
