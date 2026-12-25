@@ -880,7 +880,7 @@ Error truncation (ET) lets the model's own error decide how long each rollout is
 Over the full validation window, ET has the lowest error of all budget-matched models on Rössler (Figure~\ref{fig:validation-curves-et-budget}), for both architectures, and beats the best model of the fixed-horizon sweep on Lorenz-96, where it performs on par with LM. On Rössler with the $3 \times 10$ architecture, it is the only method that improves on the sweep under an equal budget. On Lorenz-63, ET helps only at the smallest timestep.
 
 \paragraph{Equal training length.}
-At 200 epochs, ET is the best method on Rössler at every timestep and in both scopes (Appendix~\ref{app:epoch-curves}, Figure~\ref{fig:validation-curves-et}), and it is the only method that significantly improves on the best fixed-horizon model there. On the $5 \times 5$ model, it also has the lowest error, but the large spread over seeds leaves the differences insignificant. On Lorenz-96, ET has the lowest error over the full validation window at every timestep, but beats the best fixed-horizon model significantly only at the smallest timestep.
+At 200 epochs, ET is the best method on Rössler at every timestep and in both scopes (Appendix~\ref{app:epoch-curves}, Figure~\ref{fig:validation-curves-et}), and it is the only method that significantly improves on the best fixed-horizon model there. On the $5 \times 5$ model, it also has the lowest error, but the large spread over seeds leaves the differences insignificant in most settings. On Lorenz-96, ET has the lowest error over the full validation window at every timestep, but beats the best fixed-horizon model significantly only at the smallest timestep.
 
 \paragraph{One-step error.}
 On the two Lorenz systems, the gain over the full validation window comes at the expense of the one-step error, which is higher than that of the best fixed-horizon model, as for LM. On Rössler, ET improves both scopes.
@@ -950,7 +950,7 @@ Rössler is the exception in the results so far: LM, which improves on the best 
 After 20 epochs, the optimal horizon moves from the boundary into the interior of the search range ($T^*_{\mathrm{all}} = 7, 5, 4$ compared with $9, 8, 7$ for the standard model), and the error rises steeply beyond it. After 200 epochs, the optimum stays at long horizons ($T^*_{\mathrm{all}} = 10, 8, 10$), consistent with the observation that long-horizon training needs more time to pay off (Section~\ref{sec:results-fixed}). The spread over seeds is much larger than for the $3 \times 10$ model, i.e., training of the small model is less reliable.
 
 \paragraph{Equal budget.}
-In contrast to the $3 \times 10$ model, the budget-matched LM now beats the best 20-epoch fixed-horizon model at every timestep, both over the full validation window and at $T_{\mathrm{val}} = 1$. Due to the large spread over the seeds, only the pooled difference at $\Delta t = 0.05$ is significant after the Holm correction.
+In contrast to the $3 \times 10$ model, the budget-matched LM now beats the best 20-epoch fixed-horizon model at every timestep, both over the full validation window and at $T_{\mathrm{val}} = 1$. Due to the large spread over the seeds, however, none of these differences is significant after the Holm correction; the pooled difference at $\Delta t = 0.05$ comes closest ($p = 0.06$).
 
 \paragraph{Equal training length.}
 At 200 epochs, LM is again close to the best fixed-horizon model, and none of the differences is significant.
