@@ -921,7 +921,7 @@ For Lorenz-63 at the smallest timestep and for Rössler, $T^*_{\mathrm{all}}$ li
 
 All models are trained and selected on rollouts of at most ten steps. To test whether the differences persist beyond this window, we compare the models by their valid prediction time (VPT), i.e., how long their forecasts stay close to the true trajectory (Figure~\ref{fig:vpt}; definition in Section~\ref{sec:reporting}).
 
-Figure~\ref{fig:forecast-example} illustrates what these differences mean for a single forecast. On Lorenz-63, the forecasts leave the true trajectory one after another: first the model trained on single steps, then the one trained at $T^*_{\mathrm{all}}$, and last ET. On Lorenz-96, the single-step model fails almost immediately and then oscillates only weakly around the mean, whereas the other two models lose the true trajectory later but keep an amplitude closer to that of the true system.
+Figure~\ref{fig:forecast-example} illustrates what these differences mean for a single forecast. On Lorenz-63, the model trained at $T^*_{\mathrm{all}}$ leaves the true trajectory first and switches to the wrong wing, whereas LM and ET follow the trajectory for about one more Lyapunov time before they do the same. On Lorenz-96, the three forecasts are much alike: all of them lose the true trajectory within about one Lyapunov time and then stay closer to each other than to the truth.
 
 \begin{figure}[htbp]
   \centering
