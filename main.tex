@@ -30,6 +30,7 @@
 \justifying
 \maketitle
 
+\newpage
 \begin{abstract}
 
 Forecasting chaotic dynamical systems is challenging because small differences in initial conditions grow rapidly, limiting the reliability of long-term predictions. In neural trajectory forecasting, the training horizon is therefore a central design choice: short horizons give accurate one-step models that do not learn how their errors compound, while long horizons force the model to fit targets dominated by divergence. Most forecasting setups train on single-step predictions, and when longer horizons are used, the horizon is chosen by an expensive grid search over fixed-horizon models. We show that the outcome of this search is not a property of the system alone: the optimal horizon shifts with the training budget, so it does not transfer between setups.
